@@ -1,0 +1,80 @@
+<resources>
+    <string name="app_name">DriveDeck</string>
+
+    <!-- Navigation & Dock -->
+    <string name="dock_home">ホーム</string>
+    <string name="dock_apps">アプリ</string>
+    <string name="dock_settings">設定</string>
+    <string name="dock_empty_slot">未登録</string>
+
+    <!-- Map -->
+    <string name="map_title">現在地マップ</string>
+    <string name="map_recenter">現在地へ追従</string>
+    <string name="map_zoom_in">拡大</string>
+    <string name="map_zoom_out">縮小</string>
+    <string name="map_toggle_style">地図スタイル切替</string>
+    <string name="map_fullscreen_enter">地図を全画面表示</string>
+    <string name="map_fullscreen_exit">通常表示に戻す</string>
+    <string name="map_mode_dark">ダーク</string>
+    <string name="map_mode_standard">標準</string>
+    <string name="map_permission_title">位置情報へのアクセスが必要です</string>
+    <string name="map_permission_desc">現在地マップとGPS速度計・現在地の天気を表示するために、位置情報の利用を許可してください。</string>
+    <string name="map_permission_button">位置情報を許可</string>
+    <string name="map_locating">GPS測位中…</string>
+
+    <!-- Speedometer -->
+    <string name="speed_unit_kmh">km/h</string>
+    <string name="speed_max_label">最高</string>
+    <string name="speed_gps_locked">GPS測位中</string>
+    <string name="speed_gps_searching">GPS検索中</string>
+    <string name="speed_gps_denied">位置情報オフ</string>
+    <string name="speed_accel_label">加減速</string>
+    <string name="speed_reset_max">最高速度をリセット</string>
+
+    <!-- Weather -->
+    <string name="weather_title">現在地の天気</string>
+    <string name="weather_loading">取得中…</string>
+    <string name="weather_unavailable">天気未取得</string>
+    <string name="weather_tap_refresh">タップで更新</string>
+    <string name="weather_humidity_format">湿度 %1$d%%</string>
+    <string name="weather_wind_format">風速 %1$.1f km/h</string>
+    <string name="weather_updated_format">%1$s 更新</string>
+
+    <!-- Media -->
+    <string name="media_no_track">再生中のメディアなし</string>
+    <string name="media_no_artist">音楽アプリで再生すると表示されます</string>
+    <string name="media_prev">前の曲</string>
+    <string name="media_play">再生</string>
+    <string name="media_pause">一時停止</string>
+    <string name="media_next">次の曲</string>
+    <string name="media_enable_access_hint">曲名・アート表示のため通知アクセスを許可</string>
+    <string name="media_enable_access_action">設定を開く</string>
+
+    <!-- App Drawer -->
+    <string name="apps_drawer_title">アプリ一覧</string>
+    <string name="apps_search_hint">アプリを検索…</string>
+    <string name="apps_clear_search">検索をクリア</string>
+    <string name="apps_close_drawer">アプリ一覧を閉じる</string>
+    <string name="apps_empty_title">該当するアプリがありません</string>
+    <string name="apps_empty_desc">別のキーワードで検索してみてください。</string>
+    <string name="apps_pin_to_dock">ドックに固定</string>
+    <string name="apps_unpin_from_dock">ドック固定を解除</string>
+    <string name="apps_pin_hint">ピン留めで右ドックに最大4つ登録できます</string>
+
+    <!-- Settings -->
+    <string name="settings_title">コックピット設定</string>
+    <string name="settings_close">閉じる</string>
+    <string name="settings_home_launcher_title">デフォルトのホームアプリ設定</string>
+    <string name="settings_home_launcher_desc">タブレットのホーム画面としてDriveDeckを設定します</string>
+    <string name="settings_notification_access_title">メディア連携（通知アクセス）</string>
+    <string name="settings_notification_access_granted">連携有効 — 曲名とジャケットを表示中</string>
+    <string name="settings_notification_access_needed">未許可 — 音楽アプリの曲名表示に必要です</string>
+    <string name="settings_location_title">位置情報・GPS速度計</string>
+    <string name="settings_location_granted">許可済み — リアルタイム測位中</string>
+    <string name="settings_location_needed">未許可 — 地図・速度計・天気に必要です</string>
+    <string name="settings_map_style_title">マップ表示テーマ</string>
+    <string name="settings_map_style_desc">夜間走行向けダーク地図と標準地図を切り替えます</string>
+    <string name="settings_reset_max_speed">最高速度の記録をリセット</string>
+    <string name="settings_open_action">開く</string>
+    <string name="settings_grant_action">許可する</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "DriveDeck",
+  "description": "車載タブレット向けのモダンダーク・ホームランチャー。現在地マップ、GPS＋加速度センサーによる速度計、メディア操作、時計、天気、アプリ一覧を搭載。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
