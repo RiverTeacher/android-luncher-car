@@ -33,38 +33,73 @@ data class ClockState(
     val dateText: String = ""
 )
 
+enum class SettingsPage {
+    MAIN,
+    DRIVING_APPS_PICKER,
+    MUSIC_APP_PICKER
+}
+
 data class DashboardUiState(
     val clock: ClockState = ClockState(),
     val telemetry: TelemetryState = TelemetryState(),
     val weather: WeatherState = WeatherState(),
     val media: MediaUiState = MediaUiState(),
     val allApps: List<LauncherAppItem> = emptyList(),
+    val registeredDrivingPackages: List<String> = emptyList(),
     val pinnedPackageNames: List<String> = emptyList(),
-    val isDarkMapStyle: Boolean = true,
+    val preferredMusicPackage: String? = null,
     val isMapFollowEnabled: Boolean = true,
     val mapRecenterToken: Int = 0,
     val isMapFullscreen: Boolean = false,
     val isAppDrawerOpen: Boolean = false,
     val isSettingsOpen: Boolean = false,
+    val settingsPage: SettingsPage = SettingsPage.MAIN,
     val appSearchQuery: String = "",
+    val settingsSearchQuery: String = "",
     val isLoadingApps: Boolean = true
 ) {
-    val pinnedApps: List<LauncherAppItem>
+    /** Only apps registered by the user in Settings for driving use. */
+    val registeredDrivingApps: List<LauncherAppItem>
         get() {
-            if (allApps.isEmpty()) return emptyList()
-            val byPkg = allApps.associateBy { it.packageName }
-            val explicit = pinnedPackageNames.mapNotNull { byPkg[it] }
-            return if (explicit.isNotEmpty()) {
-                explicit
-            } else {
-                // Default quick-access selection from available user apps if none pinned yet
-                allApps.take(LauncherPreferencesRepository.MAX_PINNED_APPS)
+            if (allApps.isEmpty() || registeredDrivingPackages.isEmpty()) return emptyList()
+            val regSet = registeredDrivingPackages.toSet()
+            return allApps.filter { it.packageName in regSet }
+        }
+
+    /** Filtered driving apps shown inside the App Drawer. */
+    val filteredDrivingApps: List<LauncherAppItem>
+        get() {
+            val base = registeredDrivingApps
+            val q = appSearchQuery.trim()
+            if (q.isEmpty()) return base
+            return base.filter {
+                it.label.contains(q, ignoreCase = true) ||
+                    it.packageName.contains(q, ignoreCase = true)
             }
         }
 
-    val filteredApps: List<LauncherAppItem>
+    /** Up to 4 pinned apps shown in the right-hand quick dock (restricted to registered driving apps). */
+    val pinnedApps: List<LauncherAppItem>
         get() {
-            val q = appSearchQuery.trim()
+            val registered = registeredDrivingApps
+            if (registered.isEmpty()) return emptyList()
+            val byPkg = registered.associateBy { it.packageName }
+            val explicit = pinnedPackageNames.mapNotNull { byPkg[it] }
+            return if (explicit.isNotEmpty()) {
+                explicit.take(LauncherPreferencesRepository.MAX_PINNED_APPS)
+            } else {
+                registered.take(LauncherPreferencesRepository.MAX_PINNED_APPS)
+            }
+        }
+
+    /** User-designated preferred music app, if installed. */
+    val preferredMusicApp: LauncherAppItem?
+        get() = preferredMusicPackage?.let { pkg -> allApps.firstOrNull { it.packageName == pkg } }
+
+    /** Search-filtered list of all installed launchable apps for Settings pickers. */
+    val filteredAllAppsForSettings: List<LauncherAppItem>
+        get() {
+            val q = settingsSearchQuery.trim()
             if (q.isEmpty()) return allApps
             return allApps.filter {
                 it.label.contains(q, ignoreCase = true) ||
@@ -148,14 +183,20 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
         }
 
         viewModelScope.launch {
+            prefsRepository.registeredDrivingPackages.collect { registered ->
+                _uiState.update { it.copy(registeredDrivingPackages = registered) }
+            }
+        }
+
+        viewModelScope.launch {
             prefsRepository.pinnedPackages.collect { pinned ->
                 _uiState.update { it.copy(pinnedPackageNames = pinned) }
             }
         }
 
         viewModelScope.launch {
-            prefsRepository.isDarkMapStyle.collect { isDark ->
-                _uiState.update { it.copy(isDarkMapStyle = isDark) }
+            prefsRepository.preferredMusicPackage.collect { musicPkg ->
+                _uiState.update { it.copy(preferredMusicPackage = musicPkg) }
             }
         }
     }
@@ -246,15 +287,35 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    /**
+     * Always launches the user-designated preferred music app when configured.
+     * Falls back to the currently active media player package when no music app is designated;
+     * if neither is available, opens the Music App Picker in Settings.
+     */
+    fun onMediaAppTap() {
+        val state = _uiState.value
+        val targetPackage = state.preferredMusicPackage ?: state.media.packageName
+        if (!targetPackage.isNullOrBlank() && appsRepository.launchApp(targetPackage)) {
+            return
+        }
+        openMusicAppPicker()
+    }
+
+    fun toggleRegisteredDrivingApp(packageName: String) {
+        viewModelScope.launch {
+            prefsRepository.toggleRegisteredDrivingApp(packageName)
+        }
+    }
+
     fun togglePinApp(packageName: String) {
         viewModelScope.launch {
             prefsRepository.togglePinnedPackage(packageName)
         }
     }
 
-    fun toggleDarkMapStyle() {
+    fun selectPreferredMusicApp(packageName: String?) {
         viewModelScope.launch {
-            prefsRepository.setDarkMapStyle(!_uiState.value.isDarkMapStyle)
+            prefsRepository.setPreferredMusicPackage(packageName)
         }
     }
 
@@ -272,7 +333,13 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun openAppDrawer() {
-        _uiState.update { it.copy(isAppDrawerOpen = true, isSettingsOpen = false) }
+        _uiState.update {
+            it.copy(
+                isAppDrawerOpen = true,
+                isSettingsOpen = false,
+                settingsPage = SettingsPage.MAIN
+            )
+        }
     }
 
     fun closeAppDrawer() {
@@ -284,23 +351,74 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
             it.copy(
                 isAppDrawerOpen = false,
                 isSettingsOpen = false,
+                settingsPage = SettingsPage.MAIN,
                 isMapFullscreen = false,
-                appSearchQuery = ""
+                appSearchQuery = "",
+                settingsSearchQuery = ""
             )
         }
     }
 
     fun openSettings() {
         mediaRepository.refreshActiveSessions()
-        _uiState.update { it.copy(isSettingsOpen = true, isAppDrawerOpen = false) }
+        _uiState.update {
+            it.copy(
+                isSettingsOpen = true,
+                settingsPage = SettingsPage.MAIN,
+                isAppDrawerOpen = false,
+                settingsSearchQuery = ""
+            )
+        }
+    }
+
+    fun openDrivingAppsPicker() {
+        _uiState.update {
+            it.copy(
+                isSettingsOpen = true,
+                settingsPage = SettingsPage.DRIVING_APPS_PICKER,
+                isAppDrawerOpen = false,
+                settingsSearchQuery = ""
+            )
+        }
+    }
+
+    fun openMusicAppPicker() {
+        _uiState.update {
+            it.copy(
+                isSettingsOpen = true,
+                settingsPage = SettingsPage.MUSIC_APP_PICKER,
+                isAppDrawerOpen = false,
+                settingsSearchQuery = ""
+            )
+        }
+    }
+
+    fun navigateSettingsBack() {
+        _uiState.update { state ->
+            if (state.settingsPage != SettingsPage.MAIN) {
+                state.copy(settingsPage = SettingsPage.MAIN, settingsSearchQuery = "")
+            } else {
+                state.copy(isSettingsOpen = false, settingsSearchQuery = "")
+            }
+        }
     }
 
     fun closeSettings() {
-        _uiState.update { it.copy(isSettingsOpen = false) }
+        _uiState.update {
+            it.copy(
+                isSettingsOpen = false,
+                settingsPage = SettingsPage.MAIN,
+                settingsSearchQuery = ""
+            )
+        }
     }
 
     fun updateAppSearchQuery(query: String) {
         _uiState.update { it.copy(appSearchQuery = query) }
+    }
+
+    fun updateSettingsSearchQuery(query: String) {
+        _uiState.update { it.copy(settingsSearchQuery = query) }
     }
 
     fun resetMaxSpeed() {

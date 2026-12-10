@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,10 +26,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CloseFullscreen
-import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.GpsFixed
 import androidx.compose.material.icons.rounded.GpsNotFixed
-import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.LocationOff
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.OpenInFull
@@ -49,12 +48,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -65,7 +63,6 @@ import com.example.data.telemetry.GpsStatus
 import com.example.data.telemetry.TelemetryState
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
-import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
@@ -76,31 +73,14 @@ private const val DEFAULT_TOKYO_LAT = 35.681236
 private const val DEFAULT_TOKYO_LON = 139.767125
 private const val DEFAULT_ZOOM = 15.5
 
-private val CartoDarkMatterSource = XYTileSource(
-    "CartoDarkMatter",
-    0,
-    19,
-    256,
-    ".png",
-    arrayOf(
-        "https://a.basemaps.cartocdn.com/dark_all/",
-        "https://b.basemaps.cartocdn.com/dark_all/",
-        "https://c.basemaps.cartocdn.com/dark_all/",
-        "https://d.basemaps.cartocdn.com/dark_all/"
-    ),
-    "© OpenStreetMap contributors © CARTO"
-)
-
 @SuppressLint("ClickableViewAccessibility")
 @Composable
 fun CockpitMapPanel(
     telemetry: TelemetryState,
-    isDarkMapStyle: Boolean,
     isFollowEnabled: Boolean,
     recenterToken: Int,
     isFullscreen: Boolean,
     onSetFollowEnabled: (Boolean) -> Unit,
-    onToggleMapStyle: () -> Unit,
     onToggleFullscreen: () -> Unit,
     onRequestLocationPermission: () -> Unit,
     modifier: Modifier = Modifier
@@ -115,7 +95,8 @@ fun CockpitMapPanel(
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             minZoomLevel = 4.0
             maxZoomLevel = 19.0
-            setTileSource(if (isDarkMapStyle) CartoDarkMatterSource else TileSourceFactory.MAPNIK)
+            // Standard OpenStreetMap white tiles (no API key required)
+            setTileSource(TileSourceFactory.MAPNIK)
             controller.setZoom(DEFAULT_ZOOM)
             controller.setCenter(GeoPoint(DEFAULT_TOKYO_LAT, DEFAULT_TOKYO_LON))
             setOnTouchListener { _, event ->
@@ -138,7 +119,6 @@ fun CockpitMapPanel(
         }
     }
 
-    var lastAppliedDarkStyle by remember { mutableStateOf(isDarkMapStyle) }
     var lastAppliedRecenterToken by remember { mutableStateOf(-1) }
     var hasCenteredOnce by remember { mutableStateOf(false) }
 
@@ -162,25 +142,21 @@ fun CockpitMapPanel(
         cornerRadius = 24.dp,
         borderColor = MaterialTheme.colorScheme.outline
     ) {
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(RoundedCornerShape(24.dp))
         ) {
+            val compactControls = maxHeight < 360.dp
+            val controlSize = if (compactControls) 44.dp else 48.dp
+            val controlSpacing = if (compactControls) 6.dp else 10.dp
+
             AndroidView(
                 factory = { mapView },
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag("cockpit_map_view"),
                 update = { view ->
-                    if (lastAppliedDarkStyle != isDarkMapStyle) {
-                        lastAppliedDarkStyle = isDarkMapStyle
-                        view.setTileSource(
-                            if (isDarkMapStyle) CartoDarkMatterSource else TileSourceFactory.MAPNIK
-                        )
-                        view.invalidate()
-                    }
-
                     val lat = telemetry.latitude
                     val lon = telemetry.longitude
                     if (lat != null && lon != null) {
@@ -211,35 +187,21 @@ fun CockpitMapPanel(
                 }
             )
 
-            // Subtle dark vignette at top edge for legible HUD badges
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to Color.Black.copy(alpha = 0.42f),
-                            0.18f to Color.Transparent,
-                            0.84f to Color.Transparent,
-                            1.0f to Color.Black.copy(alpha = 0.36f)
-                        )
-                    )
-            )
-
-            // Top-left GPS Telemetry Pill
+            // Top-left dark HUD GPS Telemetry Pill (high legibility over bright map)
             Row(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(14.dp)
+                    .padding(12.dp)
                     .background(
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
                         shape = RoundedCornerShape(14.dp)
                     )
                     .border(
                         width = 1.dp,
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.8f),
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.9f),
                         shape = RoundedCornerShape(14.dp)
                     )
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val (statusColor, statusIcon, statusText) = when (telemetry.gpsStatus) {
@@ -286,8 +248,8 @@ fun CockpitMapPanel(
             Column(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(end = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(end = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(controlSpacing),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 MapControlButton(
@@ -296,6 +258,7 @@ fun CockpitMapPanel(
                         if (isFullscreen) R.string.map_fullscreen_exit else R.string.map_fullscreen_enter
                     ),
                     active = isFullscreen,
+                    size = controlSize,
                     testTag = "map_fullscreen_button"
                 ) {
                     Icon(
@@ -305,21 +268,10 @@ fun CockpitMapPanel(
                 }
 
                 MapControlButton(
-                    onClick = onToggleMapStyle,
-                    contentDescription = stringResource(R.string.map_toggle_style),
-                    active = false,
-                    testTag = "map_style_button"
-                ) {
-                    Icon(
-                        imageVector = if (isDarkMapStyle) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                        contentDescription = null
-                    )
-                }
-
-                MapControlButton(
                     onClick = { mapView.controller.zoomIn() },
                     contentDescription = stringResource(R.string.map_zoom_in),
                     active = false,
+                    size = controlSize,
                     testTag = "map_zoom_in_button"
                 ) {
                     Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
@@ -329,6 +281,7 @@ fun CockpitMapPanel(
                     onClick = { mapView.controller.zoomOut() },
                     contentDescription = stringResource(R.string.map_zoom_out),
                     active = false,
+                    size = controlSize,
                     testTag = "map_zoom_out_button"
                 ) {
                     Icon(imageVector = Icons.Rounded.Remove, contentDescription = null)
@@ -338,6 +291,7 @@ fun CockpitMapPanel(
                     onClick = { onSetFollowEnabled(true) },
                     contentDescription = stringResource(R.string.map_recenter),
                     active = isFollowEnabled,
+                    size = controlSize,
                     testTag = "map_recenter_button"
                 ) {
                     Icon(imageVector = Icons.Rounded.MyLocation, contentDescription = null)
@@ -349,7 +303,7 @@ fun CockpitMapPanel(
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(14.dp)
+                        .padding(12.dp)
                         .background(
                             color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
                             shape = RoundedCornerShape(18.dp)
@@ -359,7 +313,7 @@ fun CockpitMapPanel(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
                             shape = RoundedCornerShape(18.dp)
                         )
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -399,19 +353,20 @@ private fun MapControlButton(
     onClick: () -> Unit,
     contentDescription: String,
     active: Boolean,
+    size: Dp,
     testTag: String,
     content: @Composable () -> Unit
 ) {
     FilledTonalIconButton(
         onClick = onClick,
         modifier = Modifier
-            .size(48.dp)
+            .size(size)
             .border(
                 width = 1.dp,
                 color = if (active) {
                     MaterialTheme.colorScheme.primary
                 } else {
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.85f)
+                    MaterialTheme.colorScheme.outline.copy(alpha = 0.9f)
                 },
                 shape = CircleShape
             )
@@ -421,7 +376,7 @@ private fun MapControlButton(
             containerColor = if (active) {
                 MaterialTheme.colorScheme.primaryContainer
             } else {
-                MaterialTheme.colorScheme.surface.copy(alpha = 0.88f)
+                MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
             },
             contentColor = if (active) {
                 MaterialTheme.colorScheme.primary
@@ -432,7 +387,7 @@ private fun MapControlButton(
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(22.dp)
         ) {
             content()
         }
@@ -457,12 +412,12 @@ private fun createVehicleMarkerDrawable(context: Context): BitmapDrawable {
 
     // Outer cyan glow halo
     val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = AndroidColor.argb(65, 56, 189, 248)
+        color = AndroidColor.argb(75, 14, 165, 233)
         style = Paint.Style.FILL
     }
     canvas.drawCircle(cx, cy, size * 0.44f, haloPaint)
 
-    // Dark cockpit base ring
+    // Dark cockpit base ring for strong contrast on white OSM tiles
     val basePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = AndroidColor.rgb(10, 13, 18)
         style = Paint.Style.FILL
@@ -486,7 +441,7 @@ private fun createVehicleMarkerDrawable(context: Context): BitmapDrawable {
         close()
     }
     val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = AndroidColor.rgb(245, 158, 11) // Cockpit amber tip
+        color = AndroidColor.rgb(245, 158, 11)
         style = Paint.Style.FILL
     }
     canvas.drawPath(arrowPath, arrowPaint)

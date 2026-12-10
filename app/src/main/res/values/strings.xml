@@ -12,11 +12,8 @@
     <string name="map_recenter">現在地へ追従</string>
     <string name="map_zoom_in">拡大</string>
     <string name="map_zoom_out">縮小</string>
-    <string name="map_toggle_style">地図スタイル切替</string>
     <string name="map_fullscreen_enter">地図を全画面表示</string>
     <string name="map_fullscreen_exit">通常表示に戻す</string>
-    <string name="map_mode_dark">ダーク</string>
-    <string name="map_mode_standard">標準</string>
     <string name="map_permission_title">位置情報へのアクセスが必要です</string>
     <string name="map_permission_desc">現在地マップとGPS速度計・現在地の天気を表示するために、位置情報の利用を許可してください。</string>
     <string name="map_permission_button">位置情報を許可</string>
@@ -49,21 +46,41 @@
     <string name="media_next">次の曲</string>
     <string name="media_enable_access_hint">曲名・アート表示のため通知アクセスを許可</string>
     <string name="media_enable_access_action">設定を開く</string>
+    <string name="media_open_app_cd">音楽アプリを開く</string>
+    <string name="media_tap_to_open_format">%1$s を開く</string>
+    <string name="media_tap_to_select">タップして音楽アプリを指定</string>
 
     <!-- App Drawer -->
-    <string name="apps_drawer_title">アプリ一覧</string>
+    <string name="apps_drawer_title">運転用アプリ</string>
     <string name="apps_search_hint">アプリを検索…</string>
     <string name="apps_clear_search">検索をクリア</string>
     <string name="apps_close_drawer">アプリ一覧を閉じる</string>
-    <string name="apps_empty_title">該当するアプリがありません</string>
-    <string name="apps_empty_desc">別のキーワードで検索してみてください。</string>
-    <string name="apps_pin_to_dock">ドックに固定</string>
-    <string name="apps_unpin_from_dock">ドック固定を解除</string>
-    <string name="apps_pin_hint">ピン留めで右ドックに最大4つ登録できます</string>
+    <string name="apps_empty_search_title">該当するアプリがありません</string>
+    <string name="apps_empty_search_desc">別のキーワードで検索してみてください。</string>
+    <string name="apps_empty_unregistered_title">運転用アプリが登録されていません</string>
+    <string name="apps_empty_unregistered_desc">設定から運転に必要なアプリだけを登録して、シンプルに整理できます。</string>
+    <string name="apps_open_picker_button">設定からアプリを登録</string>
+    <string name="apps_manage_button">アプリ編集</string>
+    <string name="apps_pin_to_dock">右ドックに固定</string>
+    <string name="apps_unpin_from_dock">右ドック固定を解除</string>
+    <string name="apps_pin_hint">ピン留めで右ドックに最大4つ固定できます</string>
 
     <!-- Settings -->
     <string name="settings_title">コックピット設定</string>
     <string name="settings_close">閉じる</string>
+    <string name="settings_back">戻る</string>
+    <string name="settings_done">完了</string>
+    <string name="settings_driving_apps_title">運転用アプリの登録・整理</string>
+    <string name="settings_driving_apps_desc_count">登録済み %1$d件 — 一覧に表示するアプリを選択</string>
+    <string name="settings_driving_apps_desc_empty">未登録 — 運転中に使うアプリだけを選択します</string>
+    <string name="settings_driving_apps_picker_title">運転用アプリを選択</string>
+    <string name="settings_driving_apps_picker_hint">チェックしたアプリのみホームのアプリ一覧に表示されます</string>
+    <string name="settings_music_app_title">音楽アプリの指定</string>
+    <string name="settings_music_app_desc_set">指定中: %1$s（音楽カード押下で起動）</string>
+    <string name="settings_music_app_desc_unset">未指定（再生中のアプリを起動）</string>
+    <string name="settings_music_app_picker_title">音楽アプリを指定</string>
+    <string name="settings_music_app_picker_hint">音楽カード（曲名・ジャケット）を押したときに開くアプリを選びます</string>
+    <string name="settings_music_app_clear">指定しない（再生中アプリを開く）</string>
     <string name="settings_home_launcher_title">デフォルトのホームアプリ設定</string>
     <string name="settings_home_launcher_desc">タブレットのホーム画面としてDriveDeckを設定します</string>
     <string name="settings_notification_access_title">メディア連携（通知アクセス）</string>
@@ -72,9 +89,9 @@
     <string name="settings_location_title">位置情報・GPS速度計</string>
     <string name="settings_location_granted">許可済み — リアルタイム測位中</string>
     <string name="settings_location_needed">未許可 — 地図・速度計・天気に必要です</string>
-    <string name="settings_map_style_title">マップ表示テーマ</string>
-    <string name="settings_map_style_desc">夜間走行向けダーク地図と標準地図を切り替えます</string>
     <string name="settings_reset_max_speed">最高速度の記録をリセット</string>
     <string name="settings_open_action">開く</string>
+    <string name="settings_select_action">選択</string>
     <string name="settings_grant_action">許可する</string>
+    <string name="settings_reset_action">リセット</string>
 </resources>

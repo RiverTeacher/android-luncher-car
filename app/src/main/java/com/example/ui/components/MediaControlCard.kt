@@ -10,13 +10,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Pause
@@ -48,40 +48,58 @@ import com.example.data.media.MediaUiState
 @Composable
 fun MediaControlCard(
     media: MediaUiState,
+    preferredMusicAppName: String?,
+    onOpenMusicApp: () -> Unit,
     onPrevious: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onOpenNotificationAccessSettings: () -> Unit,
+    compact: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val artworkBitmap = remember(media.artwork) {
         media.artwork?.asImageBitmap()
     }
 
+    val cardPadding = if (compact) 10.dp else 14.dp
+    val spacing = if (compact) 8.dp else 12.dp
+    val artworkSize = if (compact) 48.dp else 62.dp
+    val sideBtnSize = if (compact) 48.dp else 54.dp
+    val playBtnSize = if (compact) 52.dp else 62.dp
+    val sideIconSize = if (compact) 26.dp else 30.dp
+    val playIconSize = if (compact) 30.dp else 34.dp
+    val corner = if (compact) 18.dp else 22.dp
+
     CockpitPanel(
         modifier = modifier.testTag("media_control_card"),
+        cornerRadius = corner,
         accentGlow = if (media.isPlaying) MaterialTheme.colorScheme.primary else null
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(cardPadding),
+            verticalArrangement = Arrangement.spacedBy(spacing)
         ) {
-            // Top row: Album Artwork + Track Title / Artist / Source App
+            // Top clickable area: Album Artwork + Track Info -> opens designated (or active) music app
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable(onClick = onOpenMusicApp)
+                    .padding(2.dp)
+                    .testTag("media_open_app_area"),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(62.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .size(artworkSize)
+                        .clip(RoundedCornerShape(12.dp))
                         .border(
                             width = 1.dp,
                             color = MaterialTheme.colorScheme.outline,
-                            shape = RoundedCornerShape(14.dp)
+                            shape = RoundedCornerShape(12.dp)
                         )
                 ) {
                     if (artworkBitmap != null) {
@@ -103,32 +121,46 @@ fun MediaControlCard(
 
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
-                    if (!media.appName.isNullOrBlank()) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.MusicNote,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Text(
-                                text = media.appName,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                    val sourceLabel = when {
+                        !media.appName.isNullOrBlank() -> media.appName
+                        !preferredMusicAppName.isNullOrBlank() -> stringResource(
+                            R.string.media_tap_to_open_format,
+                            preferredMusicAppName
+                        )
+                        else -> stringResource(R.string.media_tap_to_select)
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.MusicNote,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = sourceLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                            contentDescription = stringResource(R.string.media_open_app_cd),
+                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                            modifier = Modifier.size(13.dp)
+                        )
                     }
 
                     Text(
                         text = media.title ?: stringResource(R.string.media_no_track),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -154,7 +186,7 @@ fun MediaControlCard(
                 FilledTonalIconButton(
                     onClick = onPrevious,
                     modifier = Modifier
-                        .size(54.dp)
+                        .size(sideBtnSize)
                         .testTag("media_prev_button"),
                     shape = CircleShape,
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
@@ -165,14 +197,14 @@ fun MediaControlCard(
                     Icon(
                         imageVector = Icons.Rounded.SkipPrevious,
                         contentDescription = stringResource(R.string.media_prev),
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(sideIconSize)
                     )
                 }
 
                 FilledIconButton(
                     onClick = onPlayPause,
                     modifier = Modifier
-                        .size(62.dp)
+                        .size(playBtnSize)
                         .testTag("media_play_pause_button"),
                     shape = CircleShape,
                     colors = IconButtonDefaults.filledIconButtonColors(
@@ -185,14 +217,14 @@ fun MediaControlCard(
                         contentDescription = stringResource(
                             if (media.isPlaying) R.string.media_pause else R.string.media_play
                         ),
-                        modifier = Modifier.size(34.dp)
+                        modifier = Modifier.size(playIconSize)
                     )
                 }
 
                 FilledTonalIconButton(
                     onClick = onNext,
                     modifier = Modifier
-                        .size(54.dp)
+                        .size(sideBtnSize)
                         .testTag("media_next_button"),
                     shape = CircleShape,
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
@@ -203,7 +235,7 @@ fun MediaControlCard(
                     Icon(
                         imageVector = Icons.Rounded.SkipNext,
                         contentDescription = stringResource(R.string.media_next),
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(sideIconSize)
                     )
                 }
             }
@@ -221,7 +253,7 @@ fun MediaControlCard(
                             shape = RoundedCornerShape(12.dp)
                         )
                         .clickable(onClick = onOpenNotificationAccessSettings)
-                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
                         .testTag("media_notification_access_banner"),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -234,7 +266,7 @@ fun MediaControlCard(
                             imageVector = Icons.Rounded.NotificationsActive,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(

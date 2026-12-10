@@ -51,7 +51,6 @@ class MainActivity : ComponentActivity() {
                     viewModel.onLocationPermissionResult()
                 }
 
-                // Request foreground location permission cleanly on first launch if not granted
                 LaunchedEffect(Unit) {
                     if (!uiState.telemetry.hasLocationPermission) {
                         locationPermissionLauncher.launch(
@@ -95,20 +94,26 @@ class MainActivity : ComponentActivity() {
                     onOpenHomeSettings = ::openDefaultHomeSettings,
                     onRefreshWeather = viewModel::refreshWeatherManually,
                     onResetMaxSpeed = viewModel::resetMaxSpeed,
+                    onMediaAppTap = viewModel::onMediaAppTap,
                     onMediaPrevious = viewModel::skipMediaPrevious,
                     onMediaPlayPause = viewModel::toggleMediaPlayPause,
                     onMediaNext = viewModel::skipMediaNext,
                     onSetMapFollow = viewModel::setMapFollowEnabled,
-                    onToggleMapStyle = viewModel::toggleDarkMapStyle,
                     onToggleMapFullscreen = viewModel::toggleMapFullscreen,
                     onHomeClick = viewModel::openHome,
                     onAppDrawerClick = viewModel::openAppDrawer,
                     onCloseAppDrawer = viewModel::closeAppDrawer,
                     onSettingsClick = viewModel::openSettings,
+                    onOpenDrivingAppsPicker = viewModel::openDrivingAppsPicker,
+                    onOpenMusicAppPicker = viewModel::openMusicAppPicker,
+                    onToggleRegisteredDrivingApp = viewModel::toggleRegisteredDrivingApp,
+                    onSelectPreferredMusicApp = viewModel::selectPreferredMusicApp,
+                    onNavigateSettingsBack = viewModel::navigateSettingsBack,
                     onCloseSettings = viewModel::closeSettings,
                     onLaunchApp = viewModel::launchApp,
                     onTogglePinApp = viewModel::togglePinApp,
-                    onSearchQueryChange = viewModel::updateAppSearchQuery
+                    onSearchQueryChange = viewModel::updateAppSearchQuery,
+                    onSettingsSearchQueryChange = viewModel::updateSettingsSearchQuery
                 )
             }
         }

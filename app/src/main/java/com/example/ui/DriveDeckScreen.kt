@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -30,7 +31,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.ui.components.AppDrawerOverlay
 import com.example.ui.components.ClockWeatherRow
@@ -49,20 +49,26 @@ fun DriveDeckScreen(
     onOpenHomeSettings: () -> Unit,
     onRefreshWeather: () -> Unit,
     onResetMaxSpeed: () -> Unit,
+    onMediaAppTap: () -> Unit,
     onMediaPrevious: () -> Unit,
     onMediaPlayPause: () -> Unit,
     onMediaNext: () -> Unit,
     onSetMapFollow: (Boolean) -> Unit,
-    onToggleMapStyle: () -> Unit,
     onToggleMapFullscreen: () -> Unit,
     onHomeClick: () -> Unit,
     onAppDrawerClick: () -> Unit,
     onCloseAppDrawer: () -> Unit,
     onSettingsClick: () -> Unit,
+    onOpenDrivingAppsPicker: () -> Unit,
+    onOpenMusicAppPicker: () -> Unit,
+    onToggleRegisteredDrivingApp: (String) -> Unit,
+    onSelectPreferredMusicApp: (String?) -> Unit,
+    onNavigateSettingsBack: () -> Unit,
     onCloseSettings: () -> Unit,
     onLaunchApp: (String) -> Unit,
     onTogglePinApp: (String) -> Unit,
-    onSearchQueryChange: (String) -> Unit
+    onSearchQueryChange: (String) -> Unit,
+    onSettingsSearchQueryChange: (String) -> Unit
 ) {
     BackHandler(enabled = uiState.isMapFullscreen && !uiState.isAppDrawerOpen && !uiState.isSettingsOpen) {
         onToggleMapFullscreen()
@@ -84,16 +90,22 @@ fun DriveDeckScreen(
             .background(backgroundBrush)
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val isWideCockpit = maxWidth >= 680.dp
+            val isWideCockpit = maxWidth >= 640.dp
+            val isCompactHeight = maxHeight < 500.dp
 
             if (isWideCockpit) {
-                // Tablet / Car Head-Unit Landscape Layout (Right-Hand Drive Ergonomics)
+                val outerPadH = if (isCompactHeight) 10.dp else 14.dp
+                val outerPadV = if (isCompactHeight) 8.dp else 12.dp
+                val colSpacing = if (isCompactHeight) 10.dp else 14.dp
+                val cardSpacing = if (isCompactHeight) 8.dp else 12.dp
+
+                // Tablet / Phone Landscape Cockpit Layout (Right-Hand Drive Ergonomics)
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
                         .windowInsetsPadding(WindowInsets.safeDrawing)
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        .padding(horizontal = outerPadH, vertical = outerPadV),
+                    horizontalArrangement = Arrangement.spacedBy(colSpacing)
                 ) {
                     // Main Content Workspace (Map + Right Dashboard Column, or App Drawer Overlay)
                     Box(
@@ -103,36 +115,35 @@ fun DriveDeckScreen(
                     ) {
                         Row(
                             modifier = Modifier.fillMaxSize(),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            horizontalArrangement = Arrangement.spacedBy(colSpacing)
                         ) {
-                            // Hero Map Panel (Left)
+                            // Hero Map Panel (Left, Standard White OSM)
                             CockpitMapPanel(
                                 telemetry = uiState.telemetry,
-                                isDarkMapStyle = uiState.isDarkMapStyle,
                                 isFollowEnabled = uiState.isMapFollowEnabled,
                                 recenterToken = uiState.mapRecenterToken,
                                 isFullscreen = uiState.isMapFullscreen,
                                 onSetFollowEnabled = onSetMapFollow,
-                                onToggleMapStyle = onToggleMapStyle,
                                 onToggleFullscreen = onToggleMapFullscreen,
                                 onRequestLocationPermission = onRequestLocationPermission,
                                 modifier = Modifier
-                                    .weight(if (uiState.isMapFullscreen) 1f else 0.56f)
+                                    .weight(if (uiState.isMapFullscreen) 1f else 0.54f)
                                     .fillMaxHeight()
                             )
 
-                            // Driver-Side Dashboard Column (Clock+Weather, Speedometer, Media)
+                            // Driver-Side Dashboard Column (Clock+Weather, Responsive Speedometer, Media)
                             if (!uiState.isMapFullscreen) {
                                 Column(
                                     modifier = Modifier
-                                        .weight(0.44f)
+                                        .weight(0.46f)
                                         .fillMaxHeight(),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    verticalArrangement = Arrangement.spacedBy(cardSpacing)
                                 ) {
                                     ClockWeatherRow(
                                         clock = uiState.clock,
                                         weather = uiState.weather,
-                                        onRefreshWeather = onRefreshWeather
+                                        onRefreshWeather = onRefreshWeather,
+                                        compact = isCompactHeight
                                     )
 
                                     SpeedometerCard(
@@ -141,21 +152,25 @@ fun DriveDeckScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .weight(1f)
+                                            .heightIn(min = 84.dp)
                                     )
 
                                     MediaControlCard(
                                         media = uiState.media,
+                                        preferredMusicAppName = uiState.preferredMusicApp?.label,
+                                        onOpenMusicApp = onMediaAppTap,
                                         onPrevious = onMediaPrevious,
                                         onPlayPause = onMediaPlayPause,
                                         onNext = onMediaNext,
                                         onOpenNotificationAccessSettings = onOpenNotificationAccessSettings,
+                                        compact = isCompactHeight,
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                 }
                             }
                         }
 
-                        // Slide-in App Drawer Overlay over the cockpit area
+                        // Slide-in Curated Driving App Drawer Overlay
                         androidx.compose.animation.AnimatedVisibility(
                             visible = uiState.isAppDrawerOpen,
                             enter = fadeIn(spring(stiffness = Spring.StiffnessMedium)) +
@@ -170,19 +185,21 @@ fun DriveDeckScreen(
                                 )
                         ) {
                             AppDrawerOverlay(
-                                apps = uiState.filteredApps,
+                                apps = uiState.filteredDrivingApps,
+                                totalRegisteredCount = uiState.registeredDrivingApps.size,
                                 pinnedPackageNames = uiState.pinnedPackageNames,
                                 searchQuery = uiState.appSearchQuery,
                                 isLoading = uiState.isLoadingApps,
                                 onSearchQueryChange = onSearchQueryChange,
                                 onLaunchApp = onLaunchApp,
                                 onTogglePin = onTogglePinApp,
+                                onManageDrivingApps = onOpenDrivingAppsPicker,
                                 onClose = onCloseAppDrawer
                             )
                         }
                     }
 
-                    // Far-Right RHD Quick Dock
+                    // Far-Right RHD Quick Dock (responsive height + scrollable pinned apps)
                     RhdVerticalQuickDock(
                         pinnedApps = uiState.pinnedApps,
                         isHomeActive = !uiState.isAppDrawerOpen && !uiState.isSettingsOpen,
@@ -225,17 +242,15 @@ fun DriveDeckScreen(
 
                             CockpitMapPanel(
                                 telemetry = uiState.telemetry,
-                                isDarkMapStyle = uiState.isDarkMapStyle,
                                 isFollowEnabled = uiState.isMapFollowEnabled,
                                 recenterToken = uiState.mapRecenterToken,
                                 isFullscreen = uiState.isMapFullscreen,
                                 onSetFollowEnabled = onSetMapFollow,
-                                onToggleMapStyle = onToggleMapStyle,
                                 onToggleFullscreen = onToggleMapFullscreen,
                                 onRequestLocationPermission = onRequestLocationPermission,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(if (uiState.isMapFullscreen) 520.dp else 280.dp)
+                                    .height(if (uiState.isMapFullscreen) 500.dp else 270.dp)
                             )
 
                             if (!uiState.isMapFullscreen) {
@@ -244,11 +259,13 @@ fun DriveDeckScreen(
                                     onResetMaxSpeed = onResetMaxSpeed,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(240.dp)
+                                        .height(220.dp)
                                 )
 
                                 MediaControlCard(
                                     media = uiState.media,
+                                    preferredMusicAppName = uiState.preferredMusicApp?.label,
+                                    onOpenMusicApp = onMediaAppTap,
                                     onPrevious = onMediaPrevious,
                                     onPlayPause = onMediaPlayPause,
                                     onNext = onMediaNext,
@@ -265,13 +282,15 @@ fun DriveDeckScreen(
                             modifier = Modifier.padding(12.dp)
                         ) {
                             AppDrawerOverlay(
-                                apps = uiState.filteredApps,
+                                apps = uiState.filteredDrivingApps,
+                                totalRegisteredCount = uiState.registeredDrivingApps.size,
                                 pinnedPackageNames = uiState.pinnedPackageNames,
                                 searchQuery = uiState.appSearchQuery,
                                 isLoading = uiState.isLoadingApps,
                                 onSearchQueryChange = onSearchQueryChange,
                                 onLaunchApp = onLaunchApp,
                                 onTogglePin = onTogglePinApp,
+                                onManageDrivingApps = onOpenDrivingAppsPicker,
                                 onClose = onCloseAppDrawer
                             )
                         }
@@ -295,7 +314,7 @@ fun DriveDeckScreen(
             }
         }
 
-        // Settings Modal Overlay
+        // Settings & App/Music Pickers Modal Overlay
         AnimatedVisibility(
             visible = uiState.isSettingsOpen,
             enter = fadeIn(spring(stiffness = Spring.StiffnessMedium)),
@@ -303,14 +322,24 @@ fun DriveDeckScreen(
             modifier = Modifier.align(Alignment.Center)
         ) {
             SettingsOverlay(
+                settingsPage = uiState.settingsPage,
+                allApps = uiState.filteredAllAppsForSettings,
+                registeredDrivingPackages = uiState.registeredDrivingPackages,
+                preferredMusicPackage = uiState.preferredMusicPackage,
+                preferredMusicAppName = uiState.preferredMusicApp?.label,
+                searchQuery = uiState.settingsSearchQuery,
                 hasLocationPermission = uiState.telemetry.hasLocationPermission,
                 hasNotificationAccess = uiState.media.hasNotificationAccess,
-                isDarkMapStyle = uiState.isDarkMapStyle,
+                onSearchQueryChange = onSettingsSearchQueryChange,
+                onOpenDrivingAppsPicker = onOpenDrivingAppsPicker,
+                onOpenMusicAppPicker = onOpenMusicAppPicker,
+                onToggleRegisteredDrivingApp = onToggleRegisteredDrivingApp,
+                onSelectPreferredMusicApp = onSelectPreferredMusicApp,
                 onOpenHomeSettings = onOpenHomeSettings,
                 onOpenNotificationAccessSettings = onOpenNotificationAccessSettings,
                 onRequestLocationPermission = onRequestLocationPermission,
-                onToggleDarkMapStyle = onToggleMapStyle,
                 onResetMaxSpeed = onResetMaxSpeed,
+                onBack = onNavigateSettingsBack,
                 onDismiss = onCloseSettings
             )
         }

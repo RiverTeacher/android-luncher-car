@@ -47,23 +47,35 @@ fun ClockWeatherRow(
     clock: ClockState,
     weather: WeatherState,
     onRefreshWeather: () -> Unit,
+    compact: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val horizontalPad = if (compact) 12.dp else 16.dp
+    val verticalPad = if (compact) 8.dp else 14.dp
+    val clockFontSize = if (compact) 28.sp else 38.sp
+    val clockLineHeight = if (compact) 30.sp else 40.sp
+    val tempFontSize = if (compact) 24.sp else 32.sp
+    val tempLineHeight = if (compact) 26.sp else 36.sp
+    val weatherIconSize = if (compact) 22.dp else 30.dp
+    val gap = if (compact) 8.dp else 12.dp
+    val corner = if (compact) 18.dp else 22.dp
+
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(gap)
     ) {
         // Digital Clock Panel
         CockpitPanel(
             modifier = Modifier
                 .weight(1f)
                 .testTag("clock_panel"),
+            cornerRadius = corner,
             accentGlow = MaterialTheme.colorScheme.primary
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = horizontalPad, vertical = verticalPad),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
@@ -71,23 +83,26 @@ fun ClockWeatherRow(
                 ) {
                     Text(
                         text = clock.timeText,
-                        style = MaterialTheme.typography.displayMedium.copy(fontSize = 38.sp, lineHeight = 40.sp),
+                        style = MaterialTheme.typography.displayMedium.copy(
+                            fontSize = clockFontSize,
+                            lineHeight = clockLineHeight
+                        ),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
                         text = clock.secondsText,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(bottom = 5.dp),
+                        modifier = Modifier.padding(bottom = if (compact) 2.dp else 5.dp),
                         maxLines = 1
                     )
                 }
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(if (compact) 2.dp else 4.dp))
                 Text(
                     text = clock.dateText,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -102,12 +117,13 @@ fun ClockWeatherRow(
                 .weight(1f)
                 .clickable(onClick = onRefreshWeather)
                 .testTag("weather_panel"),
+            cornerRadius = corner,
             accentGlow = iconTint
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .padding(horizontal = horizontalPad, vertical = verticalPad),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
@@ -122,14 +138,14 @@ fun ClockWeatherRow(
                                 stringResource(R.string.weather_title)
                             },
                             tint = iconTint,
-                            modifier = Modifier.size(30.dp)
+                            modifier = Modifier.size(weatherIconSize)
                         )
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(6.dp))
                         Text(
                             text = weather.temperatureC?.let { "${it.roundToInt()}°" } ?: "--°",
                             style = MaterialTheme.typography.displaySmall.copy(
-                                fontSize = 32.sp,
-                                lineHeight = 36.sp,
+                                fontSize = tempFontSize,
+                                lineHeight = tempLineHeight,
                                 fontWeight = FontWeight.Bold
                             ),
                             color = MaterialTheme.colorScheme.onSurface,
@@ -139,7 +155,7 @@ fun ClockWeatherRow(
 
                     if (weather.isLoading) {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(14.dp),
                             strokeWidth = 2.dp,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -148,12 +164,12 @@ fun ClockWeatherRow(
                             imageVector = Icons.Rounded.Refresh,
                             contentDescription = stringResource(R.string.weather_tap_refresh),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                     }
                 }
 
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(if (compact) 2.dp else 6.dp))
 
                 val subtitle = when {
                     weather.temperatureC != null -> {
@@ -166,7 +182,7 @@ fun ClockWeatherRow(
 
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

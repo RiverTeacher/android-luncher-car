@@ -6,16 +6,19 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
@@ -33,13 +36,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.apps.LauncherAppItem
 
 /**
- * Right-Hand Drive (RHD) vertical cockpit quick dock positioned along the far-right screen edge
- * for effortless reach from the driver's seat.
+ * Right-Hand Drive (RHD) vertical cockpit quick dock positioned along the far-right screen edge.
+ * Adapts button dimensions to available height and scrolls pinned apps gracefully so every
+ * registered app remains reachable even on compact landscape smartphones.
  */
 @Composable
 fun RhdVerticalQuickDock(
@@ -53,31 +58,35 @@ fun RhdVerticalQuickDock(
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    CockpitPanel(
-        modifier = modifier
-            .width(80.dp)
-            .fillMaxHeight()
-            .testTag("rhd_vertical_quick_dock"),
-        cornerRadius = 24.dp,
-        borderColor = MaterialTheme.colorScheme.outline
-    ) {
-        Column(
+    BoxWithConstraints(modifier = modifier.fillMaxHeight()) {
+        val compact = maxHeight < 460.dp
+        val dockWidth = if (compact) 70.dp else 80.dp
+        val buttonSize = if (compact) 48.dp else 56.dp
+        val spacing = if (compact) 6.dp else 10.dp
+        val outerPadV = if (compact) 8.dp else 12.dp
+
+        CockpitPanel(
             modifier = Modifier
+                .width(dockWidth)
                 .fillMaxHeight()
-                .fillMaxWidth()
-                .padding(vertical = 12.dp, horizontal = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+                .testTag("rhd_vertical_quick_dock"),
+            cornerRadius = if (compact) 20.dp else 24.dp,
+            borderColor = MaterialTheme.colorScheme.outline
         ) {
-            // Top primary navigation (Home & App Drawer)
             Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth()
+                    .padding(vertical = outerPadV, horizontal = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(spacing)
             ) {
+                // Top fixed navigation (Home & App Drawer)
                 DockActionButton(
                     icon = Icons.Rounded.Home,
                     contentDescription = stringResource(R.string.dock_home),
                     selected = isHomeActive,
+                    buttonSize = buttonSize,
                     onClick = onHomeClick,
                     testTag = "dock_home_button"
                 )
@@ -85,50 +94,57 @@ fun RhdVerticalQuickDock(
                     icon = Icons.Rounded.Apps,
                     contentDescription = stringResource(R.string.dock_apps),
                     selected = isAppDrawerOpen,
+                    buttonSize = buttonSize,
                     onClick = onAppDrawerClick,
                     testTag = "dock_apps_button"
                 )
-            }
 
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 8.dp),
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
-            )
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
+                )
 
-            // Pinned quick-launch apps (up to 4)
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.weight(1f, fill = false)
-            ) {
-                pinnedApps.take(4).forEach { app ->
-                    DockPinnedAppButton(
-                        app = app,
-                        onClick = { onLaunchApp(app.packageName) }
-                    )
+                // Scrollable middle slot for pinned quick-launch apps so none are ever clipped
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .testTag("dock_pinned_apps_list"),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterVertically),
+                    contentPadding = PaddingValues(vertical = 2.dp)
+                ) {
+                    items(pinnedApps, key = { it.packageName }) { app ->
+                        DockPinnedAppButton(
+                            app = app,
+                            buttonSize = buttonSize,
+                            onClick = { onLaunchApp(app.packageName) }
+                        )
+                    }
                 }
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
+                )
+
+                // Bottom fixed cockpit settings button
+                DockActionButton(
+                    icon = Icons.Rounded.Tune,
+                    contentDescription = stringResource(R.string.dock_settings),
+                    selected = isSettingsOpen,
+                    buttonSize = buttonSize,
+                    onClick = onSettingsClick,
+                    testTag = "dock_settings_button"
+                )
             }
-
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 8.dp),
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
-            )
-
-            // Bottom cockpit settings button
-            DockActionButton(
-                icon = Icons.Rounded.Tune,
-                contentDescription = stringResource(R.string.dock_settings),
-                selected = isSettingsOpen,
-                onClick = onSettingsClick,
-                testTag = "dock_settings_button"
-            )
         }
     }
 }
 
 /**
  * Adaptive bottom dock for portrait/compact viewports, respecting navigationBars window insets
- * and keeping primary Home/Apps buttons positioned on the right for RHD ergonomics.
+ * and allowing pinned apps to scroll horizontally so all pinned apps stay accessible.
  */
 @Composable
 fun CompactBottomQuickDock(
@@ -156,23 +172,26 @@ fun CompactBottomQuickDock(
                 .fillMaxWidth()
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             DockActionButton(
                 icon = Icons.Rounded.Settings,
                 contentDescription = stringResource(R.string.dock_settings),
                 selected = isSettingsOpen,
+                buttonSize = 50.dp,
                 onClick = onSettingsClick,
                 testTag = "dock_settings_button"
             )
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            LazyRow(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                pinnedApps.take(3).forEach { app ->
+                items(pinnedApps, key = { it.packageName }) { app ->
                     DockPinnedAppButton(
                         app = app,
+                        buttonSize = 50.dp,
                         onClick = { onLaunchApp(app.packageName) }
                     )
                 }
@@ -186,6 +205,7 @@ fun CompactBottomQuickDock(
                     icon = Icons.Rounded.Apps,
                     contentDescription = stringResource(R.string.dock_apps),
                     selected = isAppDrawerOpen,
+                    buttonSize = 50.dp,
                     onClick = onAppDrawerClick,
                     testTag = "dock_apps_button"
                 )
@@ -193,6 +213,7 @@ fun CompactBottomQuickDock(
                     icon = Icons.Rounded.Home,
                     contentDescription = stringResource(R.string.dock_home),
                     selected = isHomeActive,
+                    buttonSize = 50.dp,
                     onClick = onHomeClick,
                     testTag = "dock_home_button"
                 )
@@ -206,6 +227,7 @@ private fun DockActionButton(
     icon: ImageVector,
     contentDescription: String,
     selected: Boolean,
+    buttonSize: Dp,
     onClick: () -> Unit,
     testTag: String
 ) {
@@ -227,10 +249,10 @@ private fun DockActionButton(
 
     Box(
         modifier = Modifier
-            .size(56.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .size(buttonSize)
+            .clip(RoundedCornerShape(14.dp))
             .background(bgColor)
-            .border(1.5.dp, borderColor, RoundedCornerShape(16.dp))
+            .border(1.5.dp, borderColor, RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .testTag(testTag),
         contentAlignment = Alignment.Center
@@ -239,7 +261,7 @@ private fun DockActionButton(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = iconColor,
-            modifier = Modifier.size(28.dp)
+            modifier = Modifier.size(if (buttonSize <= 48.dp) 24.dp else 28.dp)
         )
     }
 }
@@ -247,20 +269,21 @@ private fun DockActionButton(
 @Composable
 private fun DockPinnedAppButton(
     app: LauncherAppItem,
+    buttonSize: Dp,
     onClick: () -> Unit
 ) {
     Box(
         modifier = Modifier
-            .size(56.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .size(buttonSize)
+            .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.4f))
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(14.dp)
             )
             .clickable(onClick = onClick)
-            .padding(6.dp)
+            .padding(5.dp)
             .testTag("dock_app_${app.packageName}"),
         contentAlignment = Alignment.Center
     ) {
@@ -269,7 +292,7 @@ private fun DockPinnedAppButton(
                 bitmap = app.icon,
                 contentDescription = app.label,
                 modifier = Modifier
-                    .size(42.dp)
+                    .size(buttonSize - 12.dp)
                     .clip(RoundedCornerShape(10.dp))
             )
         } else {
@@ -277,7 +300,7 @@ private fun DockPinnedAppButton(
                 imageVector = Icons.Rounded.Apps,
                 contentDescription = app.label,
                 tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(24.dp)
             )
         }
     }
