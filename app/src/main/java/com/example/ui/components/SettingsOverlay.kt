@@ -614,8 +614,8 @@ private fun PickerHeader(
         Button(
             onClick = onDone,
             colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
+                containerColor = com.example.ui.theme.PureWhite,
+                contentColor = com.example.ui.theme.CarbonObsidian
             ),
             modifier = Modifier.testTag("settings_done_button")
         ) {
@@ -750,8 +750,8 @@ private fun SettingsActionRow(
             Button(
                 onClick = onClick,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = com.example.ui.theme.PureWhite,
+                    contentColor = com.example.ui.theme.CarbonObsidian
                 ),
                 modifier = Modifier.testTag(testTag)
             ) {

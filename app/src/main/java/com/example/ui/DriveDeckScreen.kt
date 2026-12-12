@@ -26,11 +26,13 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.ui.components.AppDrawerOverlay
 import com.example.ui.components.ClockWeatherRow
@@ -40,6 +42,10 @@ import com.example.ui.components.MediaControlCard
 import com.example.ui.components.RhdVerticalQuickDock
 import com.example.ui.components.SettingsOverlay
 import com.example.ui.components.SpeedometerCard
+import com.example.ui.theme.AuroraEmerald
+import com.example.ui.theme.AuroraIndigo
+import com.example.ui.theme.AuroraTeal
+import com.example.ui.theme.CarbonObsidian
 
 @Composable
 fun DriveDeckScreen(
@@ -53,6 +59,9 @@ fun DriveDeckScreen(
     onMediaPrevious: () -> Unit,
     onMediaPlayPause: () -> Unit,
     onMediaNext: () -> Unit,
+    onMediaSeekTo: (Long) -> Unit,
+    onMediaVolumeChange: (Float) -> Unit,
+    onMediaToggleMute: () -> Unit,
     onSetMapFollow: (Boolean) -> Unit,
     onToggleMapFullscreen: () -> Unit,
     onHomeClick: () -> Unit,
@@ -74,24 +83,41 @@ fun DriveDeckScreen(
         onToggleMapFullscreen()
     }
 
-    val backgroundBrush = Brush.radialGradient(
-        colors = listOf(
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f),
-            MaterialTheme.colorScheme.background,
-            MaterialTheme.colorScheme.background
-        ),
-        radius = 1200f
-    )
-
+    // Deep Carbon canvas with subtle multi-point atmospheric aurora lighting behind frosted glass panels
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .background(backgroundBrush)
+            .background(CarbonObsidian)
+            .drawBehind {
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(AuroraTeal.copy(alpha = 0.55f), Color.Transparent),
+                        center = Offset(size.width * 0.18f, size.height * 0.14f),
+                        radius = size.maxDimension * 0.65f
+                    )
+                )
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(AuroraEmerald.copy(alpha = 0.45f), Color.Transparent),
+                        center = Offset(size.width * 0.85f, size.height * 0.82f),
+                        radius = size.maxDimension * 0.55f
+                    )
+                )
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(AuroraIndigo.copy(alpha = 0.35f), Color.Transparent),
+                        center = Offset(size.width * 0.72f, size.height * 0.22f),
+                        radius = size.maxDimension * 0.48f
+                    )
+                )
+            }
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val isWideCockpit = maxWidth >= 640.dp
             val isCompactHeight = maxHeight < 500.dp
+            // Show seekbar & volume slider only when vertical screen budget comfortably allows them
+            val showMediaSeekBar = maxHeight >= 520.dp
+            val showMediaVolume = maxHeight >= 640.dp
 
             if (isWideCockpit) {
                 val outerPadH = if (isCompactHeight) 10.dp else 14.dp
@@ -99,7 +125,6 @@ fun DriveDeckScreen(
                 val colSpacing = if (isCompactHeight) 10.dp else 14.dp
                 val cardSpacing = if (isCompactHeight) 8.dp else 12.dp
 
-                // Tablet / Phone Landscape Cockpit Layout (Right-Hand Drive Ergonomics)
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
@@ -107,7 +132,6 @@ fun DriveDeckScreen(
                         .padding(horizontal = outerPadH, vertical = outerPadV),
                     horizontalArrangement = Arrangement.spacedBy(colSpacing)
                 ) {
-                    // Main Content Workspace (Map + Right Dashboard Column, or App Drawer Overlay)
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -117,7 +141,7 @@ fun DriveDeckScreen(
                             modifier = Modifier.fillMaxSize(),
                             horizontalArrangement = Arrangement.spacedBy(colSpacing)
                         ) {
-                            // Hero Map Panel (Left, Standard White OSM)
+                            // Hero Map Panel (Left, Standard White OSM in Glass Bezel)
                             CockpitMapPanel(
                                 telemetry = uiState.telemetry,
                                 isFollowEnabled = uiState.isMapFollowEnabled,
@@ -127,15 +151,15 @@ fun DriveDeckScreen(
                                 onToggleFullscreen = onToggleMapFullscreen,
                                 onRequestLocationPermission = onRequestLocationPermission,
                                 modifier = Modifier
-                                    .weight(if (uiState.isMapFullscreen) 1f else 0.54f)
+                                    .weight(if (uiState.isMapFullscreen) 1f else 0.52f)
                                     .fillMaxHeight()
                             )
 
-                            // Driver-Side Dashboard Column (Clock+Weather, Responsive Speedometer, Media)
+                            // Driver-Side Glass Dashboard Column
                             if (!uiState.isMapFullscreen) {
                                 Column(
                                     modifier = Modifier
-                                        .weight(0.46f)
+                                        .weight(0.48f)
                                         .fillMaxHeight(),
                                     verticalArrangement = Arrangement.spacedBy(cardSpacing)
                                 ) {
@@ -157,12 +181,18 @@ fun DriveDeckScreen(
 
                                     MediaControlCard(
                                         media = uiState.media,
+                                        elapsedMs = uiState.mediaElapsedMs,
                                         preferredMusicAppName = uiState.preferredMusicApp?.label,
                                         onOpenMusicApp = onMediaAppTap,
                                         onPrevious = onMediaPrevious,
                                         onPlayPause = onMediaPlayPause,
                                         onNext = onMediaNext,
+                                        onSeekTo = onMediaSeekTo,
+                                        onVolumeChange = onMediaVolumeChange,
+                                        onToggleMute = onMediaToggleMute,
                                         onOpenNotificationAccessSettings = onOpenNotificationAccessSettings,
+                                        showSeekBar = showMediaSeekBar,
+                                        showVolumeSlider = showMediaVolume,
                                         compact = isCompactHeight,
                                         modifier = Modifier.fillMaxWidth()
                                     )
@@ -170,7 +200,6 @@ fun DriveDeckScreen(
                             }
                         }
 
-                        // Slide-in Curated Driving App Drawer Overlay
                         androidx.compose.animation.AnimatedVisibility(
                             visible = uiState.isAppDrawerOpen,
                             enter = fadeIn(spring(stiffness = Spring.StiffnessMedium)) +
@@ -199,7 +228,7 @@ fun DriveDeckScreen(
                         }
                     }
 
-                    // Far-Right RHD Quick Dock (responsive height + scrollable pinned apps)
+                    // Far-Right RHD Frosted Quick Dock
                     RhdVerticalQuickDock(
                         pinnedApps = uiState.pinnedApps,
                         isHomeActive = !uiState.isAppDrawerOpen && !uiState.isSettingsOpen,
@@ -216,7 +245,7 @@ fun DriveDeckScreen(
                     )
                 }
             } else {
-                // Compact / Portrait Adaptive Layout
+                // Compact / Portrait Adaptive Layout (scrollable, full media controls)
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -250,7 +279,7 @@ fun DriveDeckScreen(
                                 onRequestLocationPermission = onRequestLocationPermission,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(if (uiState.isMapFullscreen) 500.dp else 270.dp)
+                                    .height(if (uiState.isMapFullscreen) 500.dp else 260.dp)
                             )
 
                             if (!uiState.isMapFullscreen) {
@@ -259,17 +288,23 @@ fun DriveDeckScreen(
                                     onResetMaxSpeed = onResetMaxSpeed,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(220.dp)
+                                        .height(215.dp)
                                 )
 
                                 MediaControlCard(
                                     media = uiState.media,
+                                    elapsedMs = uiState.mediaElapsedMs,
                                     preferredMusicAppName = uiState.preferredMusicApp?.label,
                                     onOpenMusicApp = onMediaAppTap,
                                     onPrevious = onMediaPrevious,
                                     onPlayPause = onMediaPlayPause,
                                     onNext = onMediaNext,
+                                    onSeekTo = onMediaSeekTo,
+                                    onVolumeChange = onMediaVolumeChange,
+                                    onToggleMute = onMediaToggleMute,
                                     onOpenNotificationAccessSettings = onOpenNotificationAccessSettings,
+                                    showSeekBar = true,
+                                    showVolumeSlider = true,
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
@@ -314,7 +349,6 @@ fun DriveDeckScreen(
             }
         }
 
-        // Settings & App/Music Pickers Modal Overlay
         AnimatedVisibility(
             visible = uiState.isSettingsOpen,
             enter = fadeIn(spring(stiffness = Spring.StiffnessMedium)),

@@ -40,6 +40,13 @@ import com.example.R
 import com.example.data.weather.WeatherConditionType
 import com.example.data.weather.WeatherState
 import com.example.ui.ClockState
+import com.example.ui.theme.AmberSignal
+import com.example.ui.theme.CoralAlert
+import com.example.ui.theme.CyanAccent
+import com.example.ui.theme.EmeraldAccent
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.SilverMuted
+import com.example.ui.theme.SilverSecondary
 import kotlin.math.roundToInt
 
 @Composable
@@ -51,12 +58,12 @@ fun ClockWeatherRow(
     modifier: Modifier = Modifier
 ) {
     val horizontalPad = if (compact) 12.dp else 16.dp
-    val verticalPad = if (compact) 8.dp else 14.dp
-    val clockFontSize = if (compact) 28.sp else 38.sp
-    val clockLineHeight = if (compact) 30.sp else 40.sp
-    val tempFontSize = if (compact) 24.sp else 32.sp
-    val tempLineHeight = if (compact) 26.sp else 36.sp
-    val weatherIconSize = if (compact) 22.dp else 30.dp
+    val verticalPad = if (compact) 8.dp else 13.dp
+    val clockFontSize = if (compact) 28.sp else 36.sp
+    val clockLineHeight = if (compact) 30.sp else 38.sp
+    val tempFontSize = if (compact) 24.sp else 30.sp
+    val tempLineHeight = if (compact) 26.sp else 34.sp
+    val weatherIconSize = if (compact) 22.dp else 26.dp
     val gap = if (compact) 8.dp else 12.dp
     val corner = if (compact) 18.dp else 22.dp
 
@@ -64,13 +71,13 @@ fun ClockWeatherRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(gap)
     ) {
-        // Digital Clock Panel
+        // Glassmorphic Digital Clock Tile
         CockpitPanel(
             modifier = Modifier
                 .weight(1f)
                 .testTag("clock_panel"),
             cornerRadius = corner,
-            accentGlow = MaterialTheme.colorScheme.primary
+            accentGlow = CyanAccent
         ) {
             Column(
                 modifier = Modifier
@@ -78,39 +85,50 @@ fun ClockWeatherRow(
                     .padding(horizontal = horizontalPad, vertical = verticalPad),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
-                    verticalAlignment = Alignment.Bottom
-                ) {
+                if (!compact) {
+                    Text(
+                        text = "LOCAL TIME",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 9.sp,
+                            letterSpacing = 1.4.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = SilverMuted
+                    )
+                    Spacer(Modifier.height(2.dp))
+                }
+
+                Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         text = clock.timeText,
                         style = MaterialTheme.typography.displayMedium.copy(
                             fontSize = clockFontSize,
                             lineHeight = clockLineHeight
                         ),
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = PureWhite,
                         maxLines = 1
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
                         text = clock.secondsText,
                         style = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(bottom = if (compact) 2.dp else 5.dp),
+                        color = EmeraldAccent,
+                        modifier = Modifier.padding(bottom = if (compact) 2.dp else 4.dp),
                         maxLines = 1
                     )
                 }
-                Spacer(Modifier.height(if (compact) 2.dp else 4.dp))
+                Spacer(Modifier.height(if (compact) 2.dp else 3.dp))
                 Text(
                     text = clock.dateText,
-                    style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
+                    color = SilverSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
         }
 
-        // Current Weather Panel (auto-refreshed periodically + manual tap)
+        // Glassmorphic Weather Tile
         val (weatherIcon, iconTint) = weatherIconAndTint(weather.conditionType)
         CockpitPanel(
             modifier = Modifier
@@ -126,6 +144,39 @@ fun ClockWeatherRow(
                     .padding(horizontal = horizontalPad, vertical = verticalPad),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
+                if (!compact) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "WEATHER",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.sp,
+                                letterSpacing = 1.4.sp,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = SilverMuted
+                        )
+                        if (weather.isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(12.dp),
+                                strokeWidth = 1.5.dp,
+                                color = EmeraldAccent
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = stringResource(R.string.weather_tap_refresh),
+                                tint = SilverMuted,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(2.dp))
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -140,7 +191,7 @@ fun ClockWeatherRow(
                             tint = iconTint,
                             modifier = Modifier.size(weatherIconSize)
                         )
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(7.dp))
                         Text(
                             text = weather.temperatureC?.let { "${it.roundToInt()}°" } ?: "--°",
                             style = MaterialTheme.typography.displaySmall.copy(
@@ -148,28 +199,30 @@ fun ClockWeatherRow(
                                 lineHeight = tempLineHeight,
                                 fontWeight = FontWeight.Bold
                             ),
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = PureWhite,
                             maxLines = 1
                         )
                     }
 
-                    if (weather.isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(14.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = stringResource(R.string.weather_tap_refresh),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                            modifier = Modifier.size(15.dp)
-                        )
+                    if (compact) {
+                        if (weather.isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(13.dp),
+                                strokeWidth = 1.5.dp,
+                                color = EmeraldAccent
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = stringResource(R.string.weather_tap_refresh),
+                                tint = SilverMuted,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
                     }
                 }
 
-                Spacer(Modifier.height(if (compact) 2.dp else 6.dp))
+                Spacer(Modifier.height(if (compact) 2.dp else 4.dp))
 
                 val subtitle = when {
                     weather.temperatureC != null -> {
@@ -183,7 +236,7 @@ fun ClockWeatherRow(
                 Text(
                     text = subtitle,
                     style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = SilverSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -194,13 +247,13 @@ fun ClockWeatherRow(
 
 @Composable
 private fun weatherIconAndTint(type: WeatherConditionType): Pair<ImageVector, Color> = when (type) {
-    WeatherConditionType.CLEAR_DAY -> Icons.Rounded.WbSunny to MaterialTheme.colorScheme.secondary
-    WeatherConditionType.CLEAR_NIGHT -> Icons.Rounded.NightsStay to MaterialTheme.colorScheme.primary
-    WeatherConditionType.PARTLY_CLOUDY -> Icons.Rounded.FilterDrama to MaterialTheme.colorScheme.secondary
-    WeatherConditionType.CLOUDY -> Icons.Rounded.WbCloudy to MaterialTheme.colorScheme.onSurfaceVariant
-    WeatherConditionType.FOG -> Icons.Rounded.Grain to MaterialTheme.colorScheme.onSurfaceVariant
-    WeatherConditionType.RAIN -> Icons.Rounded.WaterDrop to MaterialTheme.colorScheme.primary
+    WeatherConditionType.CLEAR_DAY -> Icons.Rounded.WbSunny to AmberSignal
+    WeatherConditionType.CLEAR_NIGHT -> Icons.Rounded.NightsStay to CyanAccent
+    WeatherConditionType.PARTLY_CLOUDY -> Icons.Rounded.FilterDrama to AmberSignal
+    WeatherConditionType.CLOUDY -> Icons.Rounded.WbCloudy to SilverSecondary
+    WeatherConditionType.FOG -> Icons.Rounded.Grain to SilverSecondary
+    WeatherConditionType.RAIN -> Icons.Rounded.WaterDrop to CyanAccent
     WeatherConditionType.SNOW -> Icons.Rounded.AcUnit to Color(0xFFBAE6FD)
-    WeatherConditionType.THUNDERSTORM -> Icons.Rounded.Thunderstorm to MaterialTheme.colorScheme.error
-    WeatherConditionType.UNKNOWN -> Icons.Rounded.Cloud to MaterialTheme.colorScheme.onSurfaceVariant
+    WeatherConditionType.THUNDERSTORM -> Icons.Rounded.Thunderstorm to CoralAlert
+    WeatherConditionType.UNKNOWN -> Icons.Rounded.Cloud to SilverSecondary
 }

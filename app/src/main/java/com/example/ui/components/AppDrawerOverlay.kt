@@ -261,8 +261,8 @@ fun AppDrawerOverlay(
                             Button(
                                 onClick = onManageDrivingApps,
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                    containerColor = com.example.ui.theme.PureWhite,
+                                    contentColor = com.example.ui.theme.CarbonObsidian
                                 ),
                                 modifier = Modifier.testTag("apps_open_picker_button")
                             ) {

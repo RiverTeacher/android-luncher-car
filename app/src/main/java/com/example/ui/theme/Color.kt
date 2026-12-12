@@ -2,28 +2,41 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Modern Dark Automotive Cockpit Palette
-val ObsidianCanvas = Color(0xFF0A0D12)
-val CockpitSurface = Color(0xFF131922)
-val CockpitSurfaceElevated = Color(0xFF1B2330)
-val CockpitSurfaceBright = Color(0xFF232E3F)
-val CockpitOutline = Color(0xFF2A3648)
-val CockpitOutlineSubtle = Color(0xFF1E2836)
+// Premium SaaS × Glassmorphism Palette — Deep Carbon, Crisp White & Emerald/Cyan
+val CarbonObsidian = Color(0xFF07090E)
+val CarbonDeep = Color(0xFF0C1018)
+val AuroraTeal = Color(0xFF0F2C38)
+val AuroraEmerald = Color(0xFF0B2920)
+val AuroraIndigo = Color(0xFF151933)
 
-val ElectricCyan = Color(0xFF38BDF8)
-val ElectricCyanContainer = Color(0xFF0C354C)
-val OnElectricCyan = Color(0xFF031926)
+// Frosted Glass Surfaces & Specular Borders
+val GlassFillTop = Color(0xC2171E2C)
+val GlassFillBottom = Color(0xD40C1018)
+val GlassElevated = Color(0xDE1E2636)
+val GlassPillFill = Color(0x7A252F42)
+val GlassScrimDark = Color(0x9907090E)
 
-val CockpitAmber = Color(0xFFF59E0B)
-val CockpitAmberContainer = Color(0xFF3F2805)
-val OnCockpitAmber = Color(0xFF231500)
+val GlassSpecularTop = Color(0x42FFFFFF)
+val GlassSpecularEdge = Color(0x26FFFFFF)
+val GlassBorderMid = Color(0x18FFFFFF)
+val GlassBorderBottom = Color(0x0DFFFFFF)
 
-val SignalEmerald = Color(0xFF34D399)
-val SignalEmeraldContainer = Color(0xFF0B3527)
+// Crisp Typography Hierarchy
+val PureWhite = Color(0xFFFFFFFF)
+val SilverPrimary = Color(0xFFF1F5F9)
+val SilverSecondary = Color(0xFF94A3B8)
+val SilverMuted = Color(0xFF64748B)
 
-val AlertCoral = Color(0xFFFB7185)
-val AlertCoralContainer = Color(0xFF42101B)
+// Refined Functional Accents (Reference-Matched Cyan -> Emerald + Semantic Amber/Coral)
+val EmeraldAccent = Color(0xFF22C55E)
+val EmeraldGlow = Color(0xFF10B981)
+val EmeraldContainer = Color(0xFF0A2A1E)
 
-val TextPrimary = Color(0xFFF8FAFC)
-val TextSecondary = Color(0xFF94A3B8)
-val TextMuted = Color(0xFF64748B)
+val CyanAccent = Color(0xFF38BDF8)
+val CyanContainer = Color(0xFF0B273A)
+
+val AmberSignal = Color(0xFFF59E0B)
+val AmberContainer = Color(0xFF342006)
+
+val CoralAlert = Color(0xFFF43F5E)
+val CoralContainer = Color(0xFF3B0E1A)

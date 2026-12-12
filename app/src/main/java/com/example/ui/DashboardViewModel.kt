@@ -44,6 +44,7 @@ data class DashboardUiState(
     val telemetry: TelemetryState = TelemetryState(),
     val weather: WeatherState = WeatherState(),
     val media: MediaUiState = MediaUiState(),
+    val mediaElapsedMs: Long = 0L,
     val allApps: List<LauncherAppItem> = emptyList(),
     val registeredDrivingPackages: List<String> = emptyList(),
     val pinnedPackageNames: List<String> = emptyList(),
@@ -148,7 +149,8 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
                             timeText = timeFormat.format(now),
                             secondsText = secFormat.format(now),
                             dateText = dateFormat.format(now)
-                        )
+                        ),
+                        mediaElapsedMs = state.media.currentInterpolatedPositionMs()
                     )
                 }
                 delay(1000L)
@@ -170,7 +172,12 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 
         viewModelScope.launch {
             mediaRepository.state.collect { media ->
-                _uiState.update { it.copy(media = media) }
+                _uiState.update {
+                    it.copy(
+                        media = media,
+                        mediaElapsedMs = media.currentInterpolatedPositionMs()
+                    )
+                }
             }
         }
 
@@ -435,6 +442,19 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun skipMediaPrevious() {
         mediaRepository.skipToPrevious()
+    }
+
+    fun seekMediaTo(positionMs: Long) {
+        mediaRepository.seekTo(positionMs)
+        _uiState.update { it.copy(mediaElapsedMs = positionMs) }
+    }
+
+    fun setMediaVolume(fraction: Float) {
+        mediaRepository.setVolumeFraction(fraction)
+    }
+
+    fun toggleMediaMute() {
+        mediaRepository.toggleMute()
     }
 
     override fun onCleared() {

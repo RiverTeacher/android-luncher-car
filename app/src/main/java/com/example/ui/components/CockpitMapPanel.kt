@@ -48,6 +48,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -61,6 +63,18 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.data.telemetry.GpsStatus
 import com.example.data.telemetry.TelemetryState
+import com.example.ui.theme.AmberSignal
+import com.example.ui.theme.CarbonObsidian
+import com.example.ui.theme.CoralAlert
+import com.example.ui.theme.EmeraldAccent
+import com.example.ui.theme.EmeraldContainer
+import com.example.ui.theme.GlassFillBottom
+import com.example.ui.theme.GlassFillTop
+import com.example.ui.theme.GlassSpecularEdge
+import com.example.ui.theme.GlassSpecularTop
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.SilverPrimary
+import com.example.ui.theme.SilverSecondary
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
@@ -95,7 +109,6 @@ fun CockpitMapPanel(
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             minZoomLevel = 4.0
             maxZoomLevel = 19.0
-            // Standard OpenStreetMap white tiles (no API key required)
             setTileSource(TileSourceFactory.MAPNIK)
             controller.setZoom(DEFAULT_ZOOM)
             controller.setCenter(GeoPoint(DEFAULT_TOKYO_LAT, DEFAULT_TOKYO_LON))
@@ -139,8 +152,7 @@ fun CockpitMapPanel(
 
     CockpitPanel(
         modifier = modifier,
-        cornerRadius = 24.dp,
-        borderColor = MaterialTheme.colorScheme.outline
+        cornerRadius = 24.dp
     ) {
         BoxWithConstraints(
             modifier = Modifier
@@ -187,44 +199,45 @@ fun CockpitMapPanel(
                 }
             )
 
-            // Top-left dark HUD GPS Telemetry Pill (high legibility over bright map)
+            // Frosted Glass GPS Coordinate Pill
             Row(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(12.dp)
+                    .clip(RoundedCornerShape(999.dp))
                     .background(
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
-                        shape = RoundedCornerShape(14.dp)
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(0xCC121722),
+                                Color(0xDD090D14)
+                            )
+                        )
                     )
                     .border(
                         width = 1.dp,
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.9f),
-                        shape = RoundedCornerShape(14.dp)
+                        brush = Brush.verticalGradient(listOf(GlassSpecularTop, GlassSpecularEdge)),
+                        shape = RoundedCornerShape(999.dp)
                     )
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                    .padding(horizontal = 13.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val (statusColor, statusIcon, statusText) = when (telemetry.gpsStatus) {
                     GpsStatus.LOCKED -> Triple(
-                        MaterialTheme.colorScheme.tertiary,
+                        EmeraldAccent,
                         Icons.Rounded.GpsFixed,
                         if (telemetry.latitude != null && telemetry.longitude != null) {
-                            String.format(
-                                "%.4f, %.4f",
-                                telemetry.latitude,
-                                telemetry.longitude
-                            )
+                            String.format("%.4f, %.4f", telemetry.latitude, telemetry.longitude)
                         } else {
                             stringResource(R.string.speed_gps_locked)
                         }
                     )
                     GpsStatus.SEARCHING -> Triple(
-                        MaterialTheme.colorScheme.secondary,
+                        AmberSignal,
                         Icons.Rounded.GpsNotFixed,
                         stringResource(R.string.map_locating)
                     )
                     GpsStatus.PERMISSION_REQUIRED -> Triple(
-                        MaterialTheme.colorScheme.error,
+                        CoralAlert,
                         Icons.Rounded.LocationOff,
                         stringResource(R.string.speed_gps_denied)
                     )
@@ -234,17 +247,17 @@ fun CockpitMapPanel(
                     imageVector = statusIcon,
                     contentDescription = null,
                     tint = statusColor,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(15.dp)
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(7.dp))
                 Text(
                     text = statusText,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    color = PureWhite
                 )
             }
 
-            // Right-side floating controls (RHD driver-friendly placement)
+            // Frosted Glass RHD Map Controls
             Column(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
@@ -252,7 +265,7 @@ fun CockpitMapPanel(
                 verticalArrangement = Arrangement.spacedBy(controlSpacing),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                MapControlButton(
+                GlassMapControlButton(
                     onClick = onToggleFullscreen,
                     contentDescription = stringResource(
                         if (isFullscreen) R.string.map_fullscreen_exit else R.string.map_fullscreen_enter
@@ -267,7 +280,7 @@ fun CockpitMapPanel(
                     )
                 }
 
-                MapControlButton(
+                GlassMapControlButton(
                     onClick = { mapView.controller.zoomIn() },
                     contentDescription = stringResource(R.string.map_zoom_in),
                     active = false,
@@ -277,7 +290,7 @@ fun CockpitMapPanel(
                     Icon(imageVector = Icons.Rounded.Add, contentDescription = null)
                 }
 
-                MapControlButton(
+                GlassMapControlButton(
                     onClick = { mapView.controller.zoomOut() },
                     contentDescription = stringResource(R.string.map_zoom_out),
                     active = false,
@@ -287,7 +300,7 @@ fun CockpitMapPanel(
                     Icon(imageVector = Icons.Rounded.Remove, contentDescription = null)
                 }
 
-                MapControlButton(
+                GlassMapControlButton(
                     onClick = { onSetFollowEnabled(true) },
                     contentDescription = stringResource(R.string.map_recenter),
                     active = isFollowEnabled,
@@ -298,19 +311,18 @@ fun CockpitMapPanel(
                 }
             }
 
-            // Location permission request overlay banner if needed
             if (!telemetry.hasLocationPermission) {
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(12.dp)
+                        .clip(RoundedCornerShape(18.dp))
                         .background(
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                            shape = RoundedCornerShape(18.dp)
+                            Brush.verticalGradient(listOf(GlassFillTop, GlassFillBottom))
                         )
                         .border(
                             width = 1.dp,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                            color = EmeraldAccent.copy(alpha = 0.55f),
                             shape = RoundedCornerShape(18.dp)
                         )
                         .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -321,19 +333,19 @@ fun CockpitMapPanel(
                         Text(
                             text = stringResource(R.string.map_permission_title),
                             style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = PureWhite
                         )
                         Text(
                             text = stringResource(R.string.map_permission_desc),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = SilverSecondary
                         )
                     }
                     Button(
                         onClick = onRequestLocationPermission,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
+                            containerColor = PureWhite,
+                            contentColor = CarbonObsidian
                         ),
                         modifier = Modifier.testTag("grant_location_button")
                     ) {
@@ -349,7 +361,7 @@ fun CockpitMapPanel(
 }
 
 @Composable
-private fun MapControlButton(
+private fun GlassMapControlButton(
     onClick: () -> Unit,
     contentDescription: String,
     active: Boolean,
@@ -363,31 +375,29 @@ private fun MapControlButton(
             .size(size)
             .border(
                 width = 1.dp,
-                color = if (active) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.outline.copy(alpha = 0.9f)
-                },
+                brush = Brush.verticalGradient(
+                    if (active) {
+                        listOf(EmeraldAccent, EmeraldAccent.copy(alpha = 0.5f))
+                    } else {
+                        listOf(GlassSpecularTop, GlassSpecularEdge)
+                    }
+                ),
                 shape = CircleShape
             )
             .testTag(testTag),
         shape = CircleShape,
         colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = if (active) {
-                MaterialTheme.colorScheme.primaryContainer
+                EmeraldContainer.copy(alpha = 0.92f)
             } else {
-                MaterialTheme.colorScheme.surface.copy(alpha = 0.92f)
+                Color(0xD40E131D)
             },
-            contentColor = if (active) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            }
+            contentColor = if (active) EmeraldAccent else SilverPrimary
         )
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(21.dp)
         ) {
             content()
         }
@@ -410,29 +420,29 @@ private fun createVehicleMarkerDrawable(context: Context): BitmapDrawable {
     val cx = size / 2f
     val cy = size / 2f
 
-    // Outer cyan glow halo
+    // Emerald ambient halo
     val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = AndroidColor.argb(75, 14, 165, 233)
+        color = AndroidColor.argb(72, 34, 197, 94)
         style = Paint.Style.FILL
     }
     canvas.drawCircle(cx, cy, size * 0.44f, haloPaint)
 
-    // Dark cockpit base ring for strong contrast on white OSM tiles
+    // Deep carbon base
     val basePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = AndroidColor.rgb(10, 13, 18)
+        color = AndroidColor.rgb(7, 9, 14)
         style = Paint.Style.FILL
     }
     canvas.drawCircle(cx, cy, size * 0.30f, basePaint)
 
-    // Cyan stroke ring
+    // Emerald precision ring
     val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = AndroidColor.rgb(56, 189, 248)
+        color = AndroidColor.rgb(34, 197, 94)
         style = Paint.Style.STROKE
         strokeWidth = 4.5f
     }
     canvas.drawCircle(cx, cy, size * 0.30f, ringPaint)
 
-    // Upward directional chevron arrow
+    // Pure white directional chevron
     val arrowPath = Path().apply {
         moveTo(cx, cy - size * 0.19f)
         lineTo(cx + size * 0.14f, cy + size * 0.14f)
@@ -441,7 +451,7 @@ private fun createVehicleMarkerDrawable(context: Context): BitmapDrawable {
         close()
     }
     val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = AndroidColor.rgb(245, 158, 11)
+        color = AndroidColor.WHITE
         style = Paint.Style.FILL
     }
     canvas.drawPath(arrowPath, arrowPaint)

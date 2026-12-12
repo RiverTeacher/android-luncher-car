@@ -5,13 +5,13 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,6 +42,14 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.telemetry.GpsStatus
 import com.example.data.telemetry.TelemetryState
+import com.example.ui.theme.AmberSignal
+import com.example.ui.theme.CoralAlert
+import com.example.ui.theme.CyanAccent
+import com.example.ui.theme.EmeraldAccent
+import com.example.ui.theme.GlassBorderMid
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.SilverMuted
+import com.example.ui.theme.SilverSecondary
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -75,24 +83,20 @@ fun SpeedometerCard(
     )
 
     val speedColor = when {
-        animatedSpeed >= 100f -> MaterialTheme.colorScheme.error
-        animatedSpeed >= 65f -> MaterialTheme.colorScheme.secondary
-        else -> MaterialTheme.colorScheme.primary
+        animatedSpeed >= 100f -> CoralAlert
+        animatedSpeed >= 65f -> AmberSignal
+        else -> EmeraldAccent
     }
 
-    val trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
-    val tickColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-    val cyanColor = MaterialTheme.colorScheme.primary
-    val emeraldColor = MaterialTheme.colorScheme.tertiary
-    val amberColor = MaterialTheme.colorScheme.secondary
-    val coralColor = MaterialTheme.colorScheme.error
+    val trackColor = Color.White.copy(alpha = 0.12f)
+    val tickColor = Color.White.copy(alpha = 0.24f)
 
     CockpitPanel(
         modifier = modifier.testTag("speedometer_card"),
         accentGlow = speedColor
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            // Automatically switch to sleek horizontal digital speedometer when height is tight (e.g. phone landscape)
+            // Seamlessly adapt between compact horizontal bar gauge and tall radial arc gauge
             val useHorizontalBarGauge = maxHeight < 165.dp
 
             if (useHorizontalBarGauge) {
@@ -102,10 +106,6 @@ fun SpeedometerCard(
                     animatedAccelG = animatedAccelG,
                     speedColor = speedColor,
                     trackColor = trackColor,
-                    cyanColor = cyanColor,
-                    emeraldColor = emeraldColor,
-                    amberColor = amberColor,
-                    coralColor = coralColor,
                     onResetMaxSpeed = onResetMaxSpeed
                 )
             } else {
@@ -116,10 +116,6 @@ fun SpeedometerCard(
                     speedColor = speedColor,
                     trackColor = trackColor,
                     tickColor = tickColor,
-                    cyanColor = cyanColor,
-                    emeraldColor = emeraldColor,
-                    amberColor = amberColor,
-                    coralColor = coralColor,
                     onResetMaxSpeed = onResetMaxSpeed
                 )
             }
@@ -134,10 +130,6 @@ private fun HorizontalDigitalSpeedometer(
     animatedAccelG: Float,
     speedColor: Color,
     trackColor: Color,
-    cyanColor: Color,
-    emeraldColor: Color,
-    amberColor: Color,
-    coralColor: Color,
     onResetMaxSpeed: () -> Unit
 ) {
     Row(
@@ -147,7 +139,7 @@ private fun HorizontalDigitalSpeedometer(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Left: Oversized legible digital speed readout + km/h unit
+        // Left: Crisp pure-white tabular speed readout
         Row(
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -155,11 +147,11 @@ private fun HorizontalDigitalSpeedometer(
             Text(
                 text = telemetry.speedKmh.roundToInt().toString(),
                 style = MaterialTheme.typography.displayLarge.copy(
-                    fontSize = 48.sp,
-                    lineHeight = 48.sp,
+                    fontSize = 46.sp,
+                    lineHeight = 46.sp,
                     fontWeight = FontWeight.Bold
                 ),
-                color = MaterialTheme.colorScheme.onSurface,
+                color = PureWhite,
                 maxLines = 1,
                 modifier = Modifier.testTag("speed_value_text")
             )
@@ -167,11 +159,11 @@ private fun HorizontalDigitalSpeedometer(
                 text = stringResource(R.string.speed_unit_kmh),
                 style = MaterialTheme.typography.labelLarge,
                 color = speedColor,
-                modifier = Modifier.padding(bottom = 6.dp)
+                modifier = Modifier.padding(bottom = 5.dp)
             )
         }
 
-        // Right: GPS status + max speed, horizontal speed bar, and compact G-force indicator
+        // Right: Telemetry pills, cyan-to-emerald horizontal precision speed bar, and G-force bar
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(7.dp)
@@ -181,23 +173,17 @@ private fun HorizontalDigitalSpeedometer(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                GpsStatusChip(
-                    gpsStatus = telemetry.gpsStatus,
-                    emeraldColor = emeraldColor,
-                    amberColor = amberColor,
-                    coralColor = coralColor
-                )
-                MaxSpeedChip(
+                GpsStatusPill(gpsStatus = telemetry.gpsStatus)
+                MaxSpeedGlassChip(
                     maxSpeedKmh = telemetry.maxSpeedKmh,
                     onResetMaxSpeed = onResetMaxSpeed
                 )
             }
 
-            // Horizontal spectrum speed bar (0..160 km/h)
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(10.dp)
+                    .height(8.dp)
             ) {
                 val h = size.height
                 val radius = CornerRadius(h / 2f, h / 2f)
@@ -210,18 +196,18 @@ private fun HorizontalDigitalSpeedometer(
                 if (fillW > 2f) {
                     drawRoundRect(
                         brush = Brush.horizontalGradient(
-                            0.0f to cyanColor,
-                            0.45f to emeraldColor,
-                            0.72f to amberColor,
-                            1.0f to coralColor
+                            0.0f to CyanAccent,
+                            0.55f to EmeraldAccent,
+                            0.80f to AmberSignal,
+                            1.0f to CoralAlert
                         ),
                         size = Size(fillW, h),
                         cornerRadius = radius
                     )
                     drawCircle(
-                        color = Color.White,
-                        radius = h * 0.36f,
-                        center = Offset(fillW - h * 0.3f, h / 2f)
+                        color = PureWhite,
+                        radius = h * 0.42f,
+                        center = Offset(fillW - h * 0.25f, h / 2f)
                     )
                 }
             }
@@ -229,9 +215,7 @@ private fun HorizontalDigitalSpeedometer(
             AccelGForceBar(
                 accelerationG = telemetry.accelerationG,
                 animatedAccelG = animatedAccelG,
-                trackColor = trackColor,
-                cyanColor = cyanColor,
-                amberColor = amberColor
+                trackColor = trackColor
             )
         }
     }
@@ -245,10 +229,6 @@ private fun RadialArcSpeedometer(
     speedColor: Color,
     trackColor: Color,
     tickColor: Color,
-    cyanColor: Color,
-    emeraldColor: Color,
-    amberColor: Color,
-    coralColor: Color,
     onResetMaxSpeed: () -> Unit
 ) {
     Column(
@@ -262,13 +242,8 @@ private fun RadialArcSpeedometer(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            GpsStatusChip(
-                gpsStatus = telemetry.gpsStatus,
-                emeraldColor = emeraldColor,
-                amberColor = amberColor,
-                coralColor = coralColor
-            )
-            MaxSpeedChip(
+            GpsStatusPill(gpsStatus = telemetry.gpsStatus)
+            MaxSpeedGlassChip(
                 maxSpeedKmh = telemetry.maxSpeedKmh,
                 onResetMaxSpeed = onResetMaxSpeed
             )
@@ -282,18 +257,19 @@ private fun RadialArcSpeedometer(
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val diameter = min(size.width, size.height) * 0.92f
+                val diameter = min(size.width, size.height) * 0.90f
                 val radius = diameter / 2f
                 val center = Offset(size.width / 2f, size.height / 2f + diameter * 0.06f)
                 val topLeft = Offset(center.x - radius, center.y - radius)
                 val arcSize = Size(diameter, diameter)
-                val strokeWidth = (diameter * 0.075f).coerceIn(10f, 22f)
+                val strokeWidth = (diameter * 0.068f).coerceIn(9f, 18f)
 
                 val startAngle = 150f
                 val totalSweep = 240f
                 val fraction = (animatedSpeed / MAX_GAUGE_SPEED_KMH).coerceIn(0f, 1f)
                 val activeSweep = totalSweep * fraction
 
+                // Frosted background arc track
                 drawArc(
                     color = trackColor,
                     startAngle = startAngle,
@@ -304,12 +280,14 @@ private fun RadialArcSpeedometer(
                     style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                 )
 
-                val tickCount = 8
+                // Fine precision instrument ticks (every 10 km/h)
+                val tickCount = 16
                 for (i in 0..tickCount) {
                     val deg = startAngle + (totalSweep / tickCount) * i
                     val rad = deg * (PI / 180.0)
-                    val innerR = radius - strokeWidth * 1.15f
-                    val outerR = radius - strokeWidth * 0.65f
+                    val isMajor = i % 2 == 0
+                    val innerR = radius - strokeWidth * (if (isMajor) 1.30f else 1.05f)
+                    val outerR = radius - strokeWidth * 0.72f
                     val p1 = Offset(
                         x = center.x + (innerR * cos(rad)).toFloat(),
                         y = center.y + (innerR * sin(rad)).toFloat()
@@ -319,10 +297,10 @@ private fun RadialArcSpeedometer(
                         y = center.y + (outerR * sin(rad)).toFloat()
                     )
                     drawLine(
-                        color = tickColor,
+                        color = if (isMajor) tickColor else tickColor.copy(alpha = 0.5f),
                         start = p1,
                         end = p2,
-                        strokeWidth = if (i % 2 == 0) 3f else 2f,
+                        strokeWidth = if (isMajor) 2.5f else 1.5f,
                         cap = StrokeCap.Round
                     )
                 }
@@ -330,10 +308,10 @@ private fun RadialArcSpeedometer(
                 if (activeSweep > 1f) {
                     drawArc(
                         brush = Brush.sweepGradient(
-                            0.0f to cyanColor,
-                            0.45f to emeraldColor,
-                            0.72f to amberColor,
-                            1.0f to coralColor,
+                            0.0f to CyanAccent,
+                            0.48f to EmeraldAccent,
+                            0.74f to AmberSignal,
+                            1.0f to CoralAlert,
                             center = center
                         ),
                         startAngle = startAngle,
@@ -355,8 +333,8 @@ private fun RadialArcSpeedometer(
                         center = tipOffset
                     )
                     drawCircle(
-                        color = Color.White,
-                        radius = strokeWidth * 0.35f,
+                        color = PureWhite,
+                        radius = strokeWidth * 0.38f,
                         center = tipOffset
                     )
                 }
@@ -369,16 +347,19 @@ private fun RadialArcSpeedometer(
                 Text(
                     text = telemetry.speedKmh.roundToInt().toString(),
                     style = MaterialTheme.typography.displayLarge.copy(
-                        fontSize = 58.sp,
-                        lineHeight = 58.sp,
+                        fontSize = 56.sp,
+                        lineHeight = 56.sp,
                         fontWeight = FontWeight.Bold
                     ),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = PureWhite,
                     modifier = Modifier.testTag("speed_value_text")
                 )
                 Text(
-                    text = stringResource(R.string.speed_unit_kmh),
-                    style = MaterialTheme.typography.labelLarge,
+                    text = stringResource(R.string.speed_unit_kmh).uppercase(),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        letterSpacing = 1.4.sp,
+                        fontWeight = FontWeight.SemiBold
+                    ),
                     color = speedColor
                 )
             }
@@ -387,60 +368,60 @@ private fun RadialArcSpeedometer(
         AccelGForceBar(
             accelerationG = telemetry.accelerationG,
             animatedAccelG = animatedAccelG,
-            trackColor = trackColor,
-            cyanColor = cyanColor,
-            amberColor = amberColor
+            trackColor = trackColor
         )
     }
 }
 
 @Composable
-private fun GpsStatusChip(
-    gpsStatus: GpsStatus,
-    emeraldColor: Color,
-    amberColor: Color,
-    coralColor: Color
-) {
+private fun GpsStatusPill(gpsStatus: GpsStatus) {
+    val (dotColor, label) = when (gpsStatus) {
+        GpsStatus.LOCKED -> EmeraldAccent to stringResource(R.string.speed_gps_locked)
+        GpsStatus.SEARCHING -> AmberSignal to stringResource(R.string.speed_gps_searching)
+        GpsStatus.PERMISSION_REQUIRED -> CoralAlert to stringResource(R.string.speed_gps_denied)
+    }
+
     Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(Color.White.copy(alpha = 0.06f))
+            .border(0.75.dp, GlassBorderMid, RoundedCornerShape(999.dp))
+            .padding(horizontal = 9.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        val (dotColor, label) = when (gpsStatus) {
-            GpsStatus.LOCKED -> emeraldColor to stringResource(R.string.speed_gps_locked)
-            GpsStatus.SEARCHING -> amberColor to stringResource(R.string.speed_gps_searching)
-            GpsStatus.PERMISSION_REQUIRED -> coralColor to stringResource(R.string.speed_gps_denied)
-        }
         Box(
             modifier = Modifier
-                .size(8.dp)
+                .size(7.dp)
                 .clip(CircleShape)
                 .background(dotColor)
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = SilverSecondary
         )
     }
 }
 
 @Composable
-private fun MaxSpeedChip(
+private fun MaxSpeedGlassChip(
     maxSpeedKmh: Float,
     onResetMaxSpeed: () -> Unit
 ) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f))
+            .clip(RoundedCornerShape(999.dp))
+            .background(Color.White.copy(alpha = 0.06f))
+            .border(0.75.dp, GlassBorderMid, RoundedCornerShape(999.dp))
             .clickable(onClick = onResetMaxSpeed)
-            .padding(horizontal = 8.dp, vertical = 3.dp)
+            .padding(horizontal = 10.dp, vertical = 4.dp)
             .testTag("reset_max_speed_chip")
     ) {
         Text(
             text = "${stringResource(R.string.speed_max_label)} ${maxSpeedKmh.roundToInt()}",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+            color = SilverSecondary
         )
     }
 }
@@ -449,9 +430,7 @@ private fun MaxSpeedChip(
 private fun AccelGForceBar(
     accelerationG: Float,
     animatedAccelG: Float,
-    trackColor: Color,
-    cyanColor: Color,
-    amberColor: Color
+    trackColor: Color
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -461,13 +440,13 @@ private fun AccelGForceBar(
         Text(
             text = stringResource(R.string.speed_accel_label),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = SilverMuted
         )
 
         Canvas(
             modifier = Modifier
                 .weight(1f)
-                .height(6.dp)
+                .height(5.dp)
         ) {
             val barHeight = size.height
             val centerX = size.width / 2f
@@ -489,7 +468,7 @@ private fun AccelGForceBar(
             if (fillWidth > 2f) {
                 val isAccel = normalized >= 0f
                 drawRoundRect(
-                    color = if (isAccel) cyanColor else amberColor,
+                    color = if (isAccel) EmeraldAccent else AmberSignal,
                     topLeft = Offset(
                         x = if (isAccel) centerX else centerX - fillWidth,
                         y = 0f
@@ -502,8 +481,8 @@ private fun AccelGForceBar(
 
         Text(
             text = String.format("%+.2fG", accelerationG),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+            color = SilverSecondary,
             modifier = Modifier.width(42.dp)
         )
     }

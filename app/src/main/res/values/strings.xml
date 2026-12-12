@@ -49,6 +49,10 @@
     <string name="media_open_app_cd">音楽アプリを開く</string>
     <string name="media_tap_to_open_format">%1$s を開く</string>
     <string name="media_tap_to_select">タップして音楽アプリを指定</string>
+    <string name="media_seek_cd">再生位置</string>
+    <string name="media_volume_cd">メディア音量</string>
+    <string name="media_mute_cd">ミュート</string>
+    <string name="media_unmute_cd">ミュート解除</string>
 
     <!-- App Drawer -->
     <string name="apps_drawer_title">運転用アプリ</string>
