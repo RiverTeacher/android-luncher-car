@@ -51,7 +51,6 @@ data class DashboardUiState(
     val pinnedPackageNames: List<String> = emptyList(),
     val preferredMusicPackage: String? = null,
     val isMapFollowEnabled: Boolean = true,
-    val mapAutoResumeSecondsRemaining: Int? = null,
     val mapRecenterToken: Int = 0,
     val isMapFullscreen: Boolean = false,
     val isAppDrawerOpen: Boolean = false,
@@ -336,7 +335,6 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
             _uiState.update { state ->
                 state.copy(
                     isMapFollowEnabled = true,
-                    mapAutoResumeSecondsRemaining = null,
                     mapRecenterToken = state.mapRecenterToken + 1
                 )
             }
@@ -347,25 +345,16 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 
     /**
      * Pauses 3D chase follow mode when the driver manually pans, zooms, or rotates the map,
-     * then automatically resumes 3D follow after 10 seconds of inactivity.
+     * then silently resumes 3D follow after 10 seconds of inactivity.
      */
     fun onMapUserInteraction() {
         mapAutoResumeJob?.cancel()
-        _uiState.update { state ->
-            state.copy(
-                isMapFollowEnabled = false,
-                mapAutoResumeSecondsRemaining = MAP_AUTO_RESUME_SECONDS
-            )
-        }
+        _uiState.update { it.copy(isMapFollowEnabled = false) }
         mapAutoResumeJob = viewModelScope.launch {
-            for (remaining in MAP_AUTO_RESUME_SECONDS downTo 1) {
-                _uiState.update { it.copy(mapAutoResumeSecondsRemaining = remaining) }
-                delay(1000L)
-            }
+            delay(MAP_AUTO_RESUME_DELAY_MS)
             _uiState.update { state ->
                 state.copy(
                     isMapFollowEnabled = true,
-                    mapAutoResumeSecondsRemaining = null,
                     mapRecenterToken = state.mapRecenterToken + 1
                 )
             }
@@ -504,6 +493,6 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     companion object {
         private const val WEATHER_REFRESH_INTERVAL_MS = 15L * 60L * 1000L // 15 minutes
         private const val WEATHER_DISTANCE_THRESHOLD_METERS = 5_000f // 5 km
-        private const val MAP_AUTO_RESUME_SECONDS = 10
+        private const val MAP_AUTO_RESUME_DELAY_MS = 10_000L
     }
 }

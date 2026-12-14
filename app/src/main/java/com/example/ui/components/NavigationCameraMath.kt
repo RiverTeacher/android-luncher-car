@@ -69,85 +69,78 @@ object NavigationCameraMath {
 
     /**
      * Renders a crisp, high-contrast directional vehicle triangle chevron designed to lie
-     * flush on the 3D ground plane (ICON_PITCH_ALIGNMENT_MAP) under a 60° chase camera.
+     * flush on the bright Liberty 3D ground plane (ICON_PITCH_ALIGNMENT_MAP) under a 60° chase camera:
+     * deep-navy outer frame + grounded drop shadow + vivid cyan-to-emerald chevron + white center spine.
      */
     fun createGroundVehicleTriangleBitmap(): Bitmap {
-        val size = 160
+        val size = 168
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val cx = size / 2f
         val cy = size / 2f
 
-        // 1. Soft emerald-cyan ambient ground halo
+        // 1. Subtle cyan-emerald ground glow halo visible on light streets
         val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = RadialGradient(
                 cx,
                 cy,
                 size * 0.46f,
                 intArrayOf(
-                    AndroidColor.argb(120, 34, 197, 94),
-                    AndroidColor.argb(65, 56, 189, 248),
-                    AndroidColor.argb(0, 56, 189, 248)
+                    AndroidColor.argb(120, 6, 182, 212),
+                    AndroidColor.argb(60, 16, 185, 129),
+                    AndroidColor.argb(0, 16, 185, 129)
                 ),
-                floatArrayOf(0.0f, 0.45f, 1.0f),
+                floatArrayOf(0.0f, 0.50f, 1.0f),
                 Shader.TileMode.CLAMP
             )
         }
         canvas.drawCircle(cx, cy, size * 0.46f, haloPaint)
 
-        // 2. Subtle precision ground ring
+        // 2. Crisp deep-navy precision locator ring
         val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = AndroidColor.argb(135, 34, 197, 94)
+            color = AndroidColor.argb(150, 11, 21, 40)
             style = Paint.Style.STROKE
-            strokeWidth = 3.5f
+            strokeWidth = 4.5f
         }
-        canvas.drawCircle(cx, cy, size * 0.34f, ringPaint)
+        canvas.drawCircle(cx, cy, size * 0.35f, ringPaint)
 
-        // 3. Elevated drop shadow under the chevron for 3D hover depth
-        val shadowPath = buildChevronPath(cx, cy + 7f, size * 0.31f)
+        // 3. Soft elevated drop shadow under chevron for 3D hover separation
+        val shadowPath = buildChevronPath(cx, cy + 8f, size * 0.32f)
         val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = AndroidColor.argb(175, 4, 7, 13)
+            color = AndroidColor.argb(125, 8, 15, 30)
             style = Paint.Style.FILL
         }
         canvas.drawPath(shadowPath, shadowPaint)
 
-        // 4. Outer dark carbon bevel stroke so white chevron pops over any road color
+        // 4. Bold deep-navy outer frame so chevron stands out over white roads & orange arterials
         val chevronPath = buildChevronPath(cx, cy, size * 0.31f)
-        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = AndroidColor.rgb(7, 11, 18)
+        val navyBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = AndroidColor.rgb(11, 21, 40)
             style = Paint.Style.STROKE
-            strokeWidth = 9f
+            strokeWidth = 14f
             strokeJoin = Paint.Join.ROUND
         }
-        canvas.drawPath(chevronPath, borderPaint)
+        canvas.drawPath(chevronPath, navyBorderPaint)
 
-        // 5. Crisp pure-white to icy-silver metallic main triangle body
+        // 5. Vivid cyan-to-emerald metallic triangle body
         val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 cx,
-                cy - size * 0.31f,
+                cy - size * 0.33f,
                 cx,
                 cy + size * 0.28f,
-                AndroidColor.rgb(255, 255, 255),
-                AndroidColor.rgb(218, 232, 245),
+                AndroidColor.rgb(34, 211, 238), // Bright Cyan
+                AndroidColor.rgb(16, 185, 129), // Rich Emerald
                 Shader.TileMode.CLAMP
             )
             style = Paint.Style.FILL
         }
         canvas.drawPath(chevronPath, fillPaint)
 
-        // 6. Emerald glowing center spine pointing forward
-        val innerPath = buildChevronPath(cx, cy + 4f, size * 0.16f)
+        // 6. Crisp pure-white inner directional highlight core pointing forward
+        val innerPath = buildChevronPath(cx, cy + 3f, size * 0.14f)
         val innerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                cx,
-                cy - size * 0.16f,
-                cx,
-                cy + size * 0.16f,
-                AndroidColor.rgb(52, 211, 153),
-                AndroidColor.rgb(34, 197, 94),
-                Shader.TileMode.CLAMP
-            )
+            color = AndroidColor.WHITE
             style = Paint.Style.FILL
         }
         canvas.drawPath(innerPath, innerPaint)

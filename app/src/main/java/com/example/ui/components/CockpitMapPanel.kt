@@ -23,7 +23,6 @@ import androidx.compose.material.icons.rounded.GpsFixed
 import androidx.compose.material.icons.rounded.GpsNotFixed
 import androidx.compose.material.icons.rounded.LocationOff
 import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
@@ -106,9 +105,9 @@ import org.maplibre.geojson.Point
 private const val DEFAULT_TOKYO_LAT = 35.681236
 private const val DEFAULT_TOKYO_LON = 139.767125
 
-// OpenFreeMap zero-API-key dark vector map styles
-private const val STYLE_OPENFREEMAP_DARK = "https://tiles.openfreemap.org/styles/dark"
-private const val STYLE_OPENFREEMAP_FIORD = "https://tiles.openfreemap.org/styles/fiord"
+// OpenFreeMap zero-API-key rich 3D vector map styles (POIs, transit, colored roads, 3D buildings)
+private const val STYLE_OPENFREEMAP_LIBERTY = "https://tiles.openfreemap.org/styles/liberty"
+private const val STYLE_OPENFREEMAP_BRIGHT = "https://tiles.openfreemap.org/styles/bright"
 
 private const val BUILDINGS_3D_LAYER_ID = "drivedeck-3d-buildings"
 private const val VEHICLE_SOURCE_ID = "drivedeck-vehicle-source"
@@ -119,7 +118,6 @@ private const val VEHICLE_LAYER_ID = "drivedeck-vehicle-layer"
 fun CockpitMapPanel(
     telemetry: TelemetryState,
     isFollowEnabled: Boolean,
-    autoResumeSecondsRemaining: Int?,
     recenterToken: Int,
     isFullscreen: Boolean,
     onSetFollowEnabled: (Boolean) -> Unit,
@@ -138,7 +136,7 @@ fun CockpitMapPanel(
     val mapView = remember(context) {
         ensureMapLibreInitialized(context)
         MapView(context).apply {
-            setBackgroundColor(AndroidColor.rgb(7, 9, 14))
+            setBackgroundColor(AndroidColor.rgb(236, 234, 228))
         }
     }
 
@@ -213,13 +211,13 @@ fun CockpitMapPanel(
         }
     }
 
-    // Initialize MapLibreMap instance, dark vector style, 3D buildings, and ground vehicle marker
+    // Initialize MapLibreMap instance, Liberty 3D vector style, and ground vehicle marker
     LaunchedEffect(mapView) {
         mapView.addOnDidFailLoadingMapListener {
             val map = mapLibreMap ?: return@addOnDidFailLoadingMapListener
             if (!usedFallbackStyle) {
                 usedFallbackStyle = true
-                loadDark3dStyle(map, STYLE_OPENFREEMAP_FIORD) {
+                loadLiberty3dStyle(map, STYLE_OPENFREEMAP_BRIGHT) {
                     styleReady = true
                 }
             }
@@ -258,7 +256,7 @@ fun CockpitMapPanel(
                 .padding(0.0, initialTopPad, 0.0, 0.0)
                 .build()
 
-            loadDark3dStyle(map, STYLE_OPENFREEMAP_DARK) {
+            loadLiberty3dStyle(map, STYLE_OPENFREEMAP_LIBERTY) {
                 styleReady = true
             }
         }
@@ -362,130 +360,62 @@ fun CockpitMapPanel(
                     .testTag("cockpit_map_view")
             )
 
-            // Subtle top-edge horizon atmosphere fade so map melts into the frosted bezel
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to CarbonObsidian.copy(alpha = 0.55f),
-                                0.14f to Color.Transparent,
-                                0.88f to Color.Transparent,
-                                1.0f to CarbonObsidian.copy(alpha = 0.38f)
-                            )
-                        )
-                    )
-            )
-
-            // Top-Left Frosted Glass Telemetry & 3D Chase Status HUD
+            // Minimal Frosted Glass GPS Coordinate Pill (clean top view without chase/countdown clutter)
             Row(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(12.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color(0xDC0E1420),
+                                Color(0xEB080C14)
+                            )
+                        )
+                    )
+                    .border(
+                        width = 1.dp,
+                        brush = Brush.verticalGradient(listOf(GlassSpecularTop, GlassSpecularEdge)),
+                        shape = RoundedCornerShape(999.dp)
+                    )
+                    .padding(horizontal = 13.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    Color(0xD6121722),
-                                    Color(0xE6090D14)
-                                )
-                            )
-                        )
-                        .border(
-                            width = 1.dp,
-                            brush = Brush.verticalGradient(listOf(GlassSpecularTop, GlassSpecularEdge)),
-                            shape = RoundedCornerShape(999.dp)
-                        )
-                        .padding(horizontal = 13.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val (statusColor, statusIcon, statusText) = when (telemetry.gpsStatus) {
-                        GpsStatus.LOCKED -> Triple(
-                            EmeraldAccent,
-                            Icons.Rounded.GpsFixed,
-                            if (telemetry.latitude != null && telemetry.longitude != null) {
-                                String.format("%.4f, %.4f", telemetry.latitude, telemetry.longitude)
-                            } else {
-                                stringResource(R.string.speed_gps_locked)
-                            }
-                        )
-                        GpsStatus.SEARCHING -> Triple(
-                            AmberSignal,
-                            Icons.Rounded.GpsNotFixed,
-                            stringResource(R.string.map_locating)
-                        )
-                        GpsStatus.PERMISSION_REQUIRED -> Triple(
-                            CoralAlert,
-                            Icons.Rounded.LocationOff,
-                            stringResource(R.string.speed_gps_denied)
-                        )
-                    }
-
-                    Icon(
-                        imageVector = statusIcon,
-                        contentDescription = null,
-                        tint = statusColor,
-                        modifier = Modifier.size(15.dp)
+                val (statusColor, statusIcon, statusText) = when (telemetry.gpsStatus) {
+                    GpsStatus.LOCKED -> Triple(
+                        EmeraldAccent,
+                        Icons.Rounded.GpsFixed,
+                        if (telemetry.latitude != null && telemetry.longitude != null) {
+                            String.format("%.4f, %.4f", telemetry.latitude, telemetry.longitude)
+                        } else {
+                            stringResource(R.string.speed_gps_locked)
+                        }
                     )
-                    Spacer(Modifier.width(7.dp))
-                    Text(
-                        text = statusText,
-                        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                        color = PureWhite
+                    GpsStatus.SEARCHING -> Triple(
+                        AmberSignal,
+                        Icons.Rounded.GpsNotFixed,
+                        stringResource(R.string.map_locating)
+                    )
+                    GpsStatus.PERMISSION_REQUIRED -> Triple(
+                        CoralAlert,
+                        Icons.Rounded.LocationOff,
+                        stringResource(R.string.speed_gps_denied)
                     )
                 }
 
-                // 3D Chase Mode / Auto-Resume Countdown Pill
-                val badgeAccent = if (isFollowEnabled) EmeraldAccent else AmberSignal
-                val badgeText = if (isFollowEnabled) {
-                    stringResource(R.string.map_chase_3d_active)
-                } else {
-                    val secs = autoResumeSecondsRemaining ?: 10
-                    stringResource(R.string.map_auto_resume_countdown, secs)
-                }
-
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    Color(0xD6101824),
-                                    Color(0xE6080C12)
-                                )
-                            )
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = badgeAccent.copy(alpha = 0.52f),
-                            shape = RoundedCornerShape(999.dp)
-                        )
-                        .padding(horizontal = 11.dp, vertical = 7.dp)
-                        .testTag("map_chase_status_pill"),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Navigation,
-                        contentDescription = null,
-                        tint = badgeAccent,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(Modifier.width(5.dp))
-                    Text(
-                        text = badgeText,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontFeatureSettings = "tnum",
-                            fontWeight = FontWeight.SemiBold
-                        ),
-                        color = PureWhite
-                    )
-                }
+                Icon(
+                    imageVector = statusIcon,
+                    contentDescription = null,
+                    tint = statusColor,
+                    modifier = Modifier.size(15.dp)
+                )
+                Spacer(Modifier.width(7.dp))
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    color = PureWhite
+                )
             }
 
             // Right-Side Frosted Glass RHD Map Controls
@@ -660,24 +590,28 @@ private fun ensureMapLibreInitialized(context: Context) {
 }
 
 /**
- * Loads an OpenFreeMap zero-API-key dark vector style and enriches it with:
- * 1. Dark 3D extruded buildings (FillExtrusionLayer inserted below text labels)
- * 2. Ground-plane glowing directional vehicle triangle (GeoJsonSource + SymbolLayer)
+ * Loads OpenFreeMap's zero-API-key Liberty 3D vector style (full POIs, transit, colored roads,
+ * and native shaded 3D buildings) and overlays our high-contrast ground-plane vehicle chevron.
  */
-private fun loadDark3dStyle(
+private fun loadLiberty3dStyle(
     map: MapLibreMap,
     styleUri: String,
     onLoaded: () -> Unit
 ) {
     map.setStyle(Style.Builder().fromUri(styleUri)) { style ->
-        add3dBuildingsLayer(style)
+        ensureLight3dBuildingsLayer(style)
         addVehicleTriangleLayer(style)
         onLoaded()
     }
 }
 
-private fun add3dBuildingsLayer(style: Style) {
-    if (style.getLayer(BUILDINGS_3D_LAYER_ID) != null) return
+/**
+ * Preserves Liberty's native shaded `building-3d` FillExtrusionLayer when present;
+ * only adds a Liberty-toned light-gray 3D building extrusion layer if a fallback style lacks one.
+ */
+private fun ensureLight3dBuildingsLayer(style: Style) {
+    val hasNative3dBuildings = style.layers.any { it is FillExtrusionLayer }
+    if (hasNative3dBuildings || style.getLayer(BUILDINGS_3D_LAYER_ID) != null) return
 
     val vectorSourceId = style.sources
         .filterIsInstance<VectorSource>()
@@ -696,24 +630,23 @@ private fun add3dBuildingsLayer(style: Style) {
     val buildingColorExpr = Expression.interpolate(
         Expression.linear(),
         buildingHeightExpr,
-        Expression.stop(0, Expression.color(AndroidColor.rgb(26, 34, 48))),
-        Expression.stop(35, Expression.color(AndroidColor.rgb(36, 48, 68))),
-        Expression.stop(100, Expression.color(AndroidColor.rgb(50, 68, 94)))
+        Expression.stop(0, Expression.color(AndroidColor.rgb(218, 214, 208))),
+        Expression.stop(40, Expression.color(AndroidColor.rgb(198, 195, 190))),
+        Expression.stop(100, Expression.color(AndroidColor.rgb(176, 174, 170)))
     )
 
     val extrusionLayer = FillExtrusionLayer(BUILDINGS_3D_LAYER_ID, vectorSourceId).apply {
         sourceLayer = "building"
-        minZoom = 13.5f
+        minZoom = 14.0f
         setProperties(
             fillExtrusionColor(buildingColorExpr),
             fillExtrusionHeight(buildingHeightExpr),
             fillExtrusionBase(buildingBaseExpr),
-            fillExtrusionOpacity(0.84f),
+            fillExtrusionOpacity(0.86f),
             fillExtrusionVerticalGradient(true)
         )
     }
 
-    // Insert below the first symbol/label layer so road and city names stay readable above 3D buildings
     val firstSymbolLayerId = style.layers.firstOrNull { it is SymbolLayer }?.id
     if (firstSymbolLayerId != null) {
         style.addLayerBelow(extrusionLayer, firstSymbolLayerId)

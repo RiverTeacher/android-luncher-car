@@ -142,11 +142,10 @@ fun DriveDeckScreen(
                             modifier = Modifier.fillMaxSize(),
                             horizontalArrangement = Arrangement.spacedBy(colSpacing)
                         ) {
-                            // Hero 3D Chase Map Panel (Left, Dark OpenFreeMap 3D in Glass Bezel)
+                            // Hero 3D Chase Map Panel (Left, OpenFreeMap Liberty 3D in Glass Bezel)
                             CockpitMapPanel(
                                 telemetry = uiState.telemetry,
                                 isFollowEnabled = uiState.isMapFollowEnabled,
-                                autoResumeSecondsRemaining = uiState.mapAutoResumeSecondsRemaining,
                                 recenterToken = uiState.mapRecenterToken,
                                 isFullscreen = uiState.isMapFullscreen,
                                 onSetFollowEnabled = onSetMapFollow,
@@ -275,7 +274,6 @@ fun DriveDeckScreen(
                             CockpitMapPanel(
                                 telemetry = uiState.telemetry,
                                 isFollowEnabled = uiState.isMapFollowEnabled,
-                                autoResumeSecondsRemaining = uiState.mapAutoResumeSecondsRemaining,
                                 recenterToken = uiState.mapRecenterToken,
                                 isFullscreen = uiState.isMapFullscreen,
                                 onSetFollowEnabled = onSetMapFollow,
