@@ -63,6 +63,7 @@ fun DriveDeckScreen(
     onMediaVolumeChange: (Float) -> Unit,
     onMediaToggleMute: () -> Unit,
     onSetMapFollow: (Boolean) -> Unit,
+    onMapUserInteraction: () -> Unit,
     onToggleMapFullscreen: () -> Unit,
     onHomeClick: () -> Unit,
     onAppDrawerClick: () -> Unit,
@@ -141,13 +142,15 @@ fun DriveDeckScreen(
                             modifier = Modifier.fillMaxSize(),
                             horizontalArrangement = Arrangement.spacedBy(colSpacing)
                         ) {
-                            // Hero Map Panel (Left, Standard White OSM in Glass Bezel)
+                            // Hero 3D Chase Map Panel (Left, Dark OpenFreeMap 3D in Glass Bezel)
                             CockpitMapPanel(
                                 telemetry = uiState.telemetry,
                                 isFollowEnabled = uiState.isMapFollowEnabled,
+                                autoResumeSecondsRemaining = uiState.mapAutoResumeSecondsRemaining,
                                 recenterToken = uiState.mapRecenterToken,
                                 isFullscreen = uiState.isMapFullscreen,
                                 onSetFollowEnabled = onSetMapFollow,
+                                onMapUserInteraction = onMapUserInteraction,
                                 onToggleFullscreen = onToggleMapFullscreen,
                                 onRequestLocationPermission = onRequestLocationPermission,
                                 modifier = Modifier
@@ -272,9 +275,11 @@ fun DriveDeckScreen(
                             CockpitMapPanel(
                                 telemetry = uiState.telemetry,
                                 isFollowEnabled = uiState.isMapFollowEnabled,
+                                autoResumeSecondsRemaining = uiState.mapAutoResumeSecondsRemaining,
                                 recenterToken = uiState.mapRecenterToken,
                                 isFullscreen = uiState.isMapFullscreen,
                                 onSetFollowEnabled = onSetMapFollow,
+                                onMapUserInteraction = onMapUserInteraction,
                                 onToggleFullscreen = onToggleMapFullscreen,
                                 onRequestLocationPermission = onRequestLocationPermission,
                                 modifier = Modifier

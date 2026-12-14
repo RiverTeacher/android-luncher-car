@@ -54,6 +54,9 @@ class TelemetryRepository(private val context: Context) : SensorEventListener {
     private var isTrackingSensor = false
 
     private var lastLocation: Location? = null
+    private var lastBearingAnchor: Location? = null
+    private var smoothedBearingDeg: Float = 0f
+    private var hasValidBearing: Boolean = false
     private var lastGpsTimestampMs: Long = 0L
     private var lastSensorTimestampNs: Long = 0L
     private var fusedSpeedMps: Float = 0f
@@ -168,12 +171,13 @@ class TelemetryRepository(private val context: Context) : SensorEventListener {
 
         val speedKmh = fusedSpeedMps * 3.6f
         val rawGpsKmh = cleanGpsMps * 3.6f
+        val resolvedBearing = resolveStableBearing(location, speedKmh)
 
         _state.update { current ->
             current.copy(
                 latitude = location.latitude,
                 longitude = location.longitude,
-                bearing = if (location.hasBearing()) location.bearing else current.bearing,
+                bearing = resolvedBearing,
                 accuracyMeters = if (location.hasAccuracy()) location.accuracy else current.accuracyMeters,
                 speedKmh = speedKmh,
                 rawGpsSpeedKmh = rawGpsKmh,
@@ -182,6 +186,60 @@ class TelemetryRepository(private val context: Context) : SensorEventListener {
                 hasLocationPermission = true
             )
         }
+    }
+
+    /**
+     * Resolves a stable heading-up bearing in degrees [0, 360).
+     * Locks heading while stationary (< 3 km/h) to avoid GPS multipath spinning,
+     * falls back to displacement bearing when hardware bearing is unavailable,
+     * and smooths turns along the shortest circular angular path.
+     */
+    private fun resolveStableBearing(location: Location, speedKmh: Float): Float {
+        val anchor = lastBearingAnchor
+        if (anchor == null) {
+            lastBearingAnchor = location
+        }
+
+        val movedMeters = anchor?.distanceTo(location) ?: 0f
+        val accuracyOk = !location.hasAccuracy() || location.accuracy <= 35f
+
+        val candidate: Float? = when {
+            speedKmh >= 3.0f && location.hasBearing() && accuracyOk -> {
+                if (movedMeters >= 3.0f) {
+                    lastBearingAnchor = location
+                }
+                normalizeDegrees(location.bearing)
+            }
+            speedKmh >= 3.0f && anchor != null && movedMeters >= 4.0f && accuracyOk -> {
+                lastBearingAnchor = location
+                normalizeDegrees(anchor.bearingTo(location))
+            }
+            anchor != null && movedMeters >= 7.0f && accuracyOk -> {
+                lastBearingAnchor = location
+                normalizeDegrees(anchor.bearingTo(location))
+            }
+            !hasValidBearing && location.hasBearing() -> {
+                normalizeDegrees(location.bearing)
+            }
+            else -> null
+        }
+
+        if (candidate != null) {
+            smoothedBearingDeg = if (!hasValidBearing) {
+                hasValidBearing = true
+                candidate
+            } else {
+                val delta = shortestAngleDelta(smoothedBearingDeg, candidate)
+                normalizeDegrees(smoothedBearingDeg + delta * 0.45f)
+            }
+        }
+        return smoothedBearingDeg
+    }
+
+    private fun normalizeDegrees(deg: Float): Float = ((deg % 360f) + 360f) % 360f
+
+    private fun shortestAngleDelta(fromDeg: Float, toDeg: Float): Float {
+        return ((toDeg - fromDeg + 540f) % 360f) - 180f
     }
 
     private fun computeSpeedMps(location: Location): Float {

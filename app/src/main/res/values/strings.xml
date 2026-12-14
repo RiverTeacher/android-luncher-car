@@ -18,6 +18,8 @@
     <string name="map_permission_desc">現在地マップとGPS速度計・現在地の天気を表示するために、位置情報の利用を許可してください。</string>
     <string name="map_permission_button">位置情報を許可</string>
     <string name="map_locating">GPS測位中…</string>
+    <string name="map_chase_3d_active">3D追尾</string>
+    <string name="map_auto_resume_countdown">自動復帰 %1$d秒</string>
 
     <!-- Speedometer -->
     <string name="speed_unit_kmh">km/h</string>

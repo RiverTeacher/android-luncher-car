@@ -102,6 +102,7 @@ class MainActivity : ComponentActivity() {
                     onMediaVolumeChange = viewModel::setMediaVolume,
                     onMediaToggleMute = viewModel::toggleMediaMute,
                     onSetMapFollow = viewModel::setMapFollowEnabled,
+                    onMapUserInteraction = viewModel::onMapUserInteraction,
                     onToggleMapFullscreen = viewModel::toggleMapFullscreen,
                     onHomeClick = viewModel::openHome,
                     onAppDrawerClick = viewModel::openAppDrawer,

@@ -15,6 +15,7 @@ import com.example.data.telemetry.TelemetryRepository
 import com.example.data.telemetry.TelemetryState
 import com.example.data.weather.WeatherRepository
 import com.example.data.weather.WeatherState
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,6 +51,7 @@ data class DashboardUiState(
     val pinnedPackageNames: List<String> = emptyList(),
     val preferredMusicPackage: String? = null,
     val isMapFollowEnabled: Boolean = true,
+    val mapAutoResumeSecondsRemaining: Int? = null,
     val mapRecenterToken: Int = 0,
     val isMapFullscreen: Boolean = false,
     val isAppDrawerOpen: Boolean = false,
@@ -121,6 +123,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
 
     private var packageReceiver: BroadcastReceiver? = null
+    private var mapAutoResumeJob: Job? = null
     private var lastWeatherLat: Double? = null
     private var lastWeatherLon: Double? = null
     private var lastWeatherFetchMs: Long = 0L
@@ -327,11 +330,45 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun setMapFollowEnabled(enabled: Boolean) {
+        if (enabled) {
+            mapAutoResumeJob?.cancel()
+            mapAutoResumeJob = null
+            _uiState.update { state ->
+                state.copy(
+                    isMapFollowEnabled = true,
+                    mapAutoResumeSecondsRemaining = null,
+                    mapRecenterToken = state.mapRecenterToken + 1
+                )
+            }
+        } else {
+            onMapUserInteraction()
+        }
+    }
+
+    /**
+     * Pauses 3D chase follow mode when the driver manually pans, zooms, or rotates the map,
+     * then automatically resumes 3D follow after 10 seconds of inactivity.
+     */
+    fun onMapUserInteraction() {
+        mapAutoResumeJob?.cancel()
         _uiState.update { state ->
             state.copy(
-                isMapFollowEnabled = enabled,
-                mapRecenterToken = if (enabled) state.mapRecenterToken + 1 else state.mapRecenterToken
+                isMapFollowEnabled = false,
+                mapAutoResumeSecondsRemaining = MAP_AUTO_RESUME_SECONDS
             )
+        }
+        mapAutoResumeJob = viewModelScope.launch {
+            for (remaining in MAP_AUTO_RESUME_SECONDS downTo 1) {
+                _uiState.update { it.copy(mapAutoResumeSecondsRemaining = remaining) }
+                delay(1000L)
+            }
+            _uiState.update { state ->
+                state.copy(
+                    isMapFollowEnabled = true,
+                    mapAutoResumeSecondsRemaining = null,
+                    mapRecenterToken = state.mapRecenterToken + 1
+                )
+            }
         }
     }
 
@@ -467,5 +504,6 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     companion object {
         private const val WEATHER_REFRESH_INTERVAL_MS = 15L * 60L * 1000L // 15 minutes
         private const val WEATHER_DISTANCE_THRESHOLD_METERS = 5_000f // 5 km
+        private const val MAP_AUTO_RESUME_SECONDS = 10
     }
 }
